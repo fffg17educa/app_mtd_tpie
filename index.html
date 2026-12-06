@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<!-- fffg17educa · CC BY-NC-SA 4.0 -->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Asistente MTD y CIE · Castilla-La Mancha (TPIE)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Cabecera discreta de contexto docente (separada de los campos del expediente técnico) -->
+  <div class="academic-strip">
+    <span><strong>Práctica de taller</strong> · 1.º CFGS Sistemas Electrotécnicos y Automatizados (TPIE) · IES Justo Millán (Hellín, Castilla-La Mancha)</span>
+    <span class="tag-no-real">Uso exclusivamente académico · No introducir datos reales de personas ni empresas</span>
+  </div>
+
+  <!-- Barra principal de la aplicación -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <h1>Asistente Interactivo · MTD y CIE de Castilla-La Mancha (REBT)</h1>
+        <p>Recorrido guiado paso a paso en 7 fases con verificación normativa y exportación para taller</p>
+      </div>
+      <div class="header-actions">
+        <span id="score-pill" class="score-pill">Puntuación: 0 / 700 pts</span>
+        <span id="save-badge" class="save-badge"></span>
+        <button type="button" class="btn btn-header" id="btn-open-chuleta">Chuleta REBT y Glosario</button>
+        <button type="button" class="btn btn-header" id="btn-export-json">Exportar .JSON</button>
+        <label class="btn btn-header" style="cursor:pointer;">
+          Importar .JSON
+          <input type="file" id="input-import-json" accept=".json,application/json" style="display:none;">
+        </label>
+        <button type="button" class="btn btn-header" id="btn-home" style="display:none;">Cambiar modo / Nuevo caso</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- PANTALLA DE INICIO / SELECTOR DE MODO -->
+    <section id="mode-screen" class="card">
+      <div class="card-title">
+        <span>Selecciona cómo vas a trabajar hoy en el taller</span>
+        <span id="resume-container"></span>
+      </div>
+      <p style="margin-top:0;color:#475569;font-size:0.9rem;">
+        Esta herramienta te guía bloque a bloque para completar sin errores la <strong>Memoria Técnica de Diseño (MTD)</strong> y el
+        <strong>Certificado de Instalación Eléctrica (CIE)</strong> de Castilla-La Mancha conforme al REBT (RD 842/2002), y prepara los datos
+        para trasladarlos a <code>Plantilla_MTD_CLM_Taller.docx</code> y <code>Plantilla_CIE_CLM_Taller.docx</code>.
+      </p>
+
+      <div class="mode-grid">
+        <!-- Modo 1: Supuestos guiados anti-copia -->
+        <div class="mode-card">
+          <h3>1. Modo Supuestos Guiados (anti-copia)</h3>
+          <p>
+            Elige un tipo de instalación de taller. Cada vez que generes un supuesto, la aplicación variará superficie, longitudes de línea,
+            receptores o resistencia de tierra para que calcules tus propios resultados.
+          </p>
+          <div class="scenario-pills" id="scenario-pills">
+            <button type="button" class="scenario-btn active" data-tpl="viv_basica">
+              <strong>Vivienda Electrificación Básica</strong>
+              <span>Piso en bloque · Contadores concentrados · Baño BT-27</span>
+            </button>
+            <button type="button" class="scenario-btn" data-tpl="viv_elevada">
+              <strong>Vivienda Electrificación Elevada</strong>
+              <span>Unifamiliar · Aire acond. + Secadora · Baño BT-27</span>
+            </button>
+            <button type="button" class="scenario-btn" data-tpl="local_oficina">
+              <strong>Pequeña Oficina / Local (no LPC)</strong>
+              <span>Mín. 100 W/m² · Alumbrado descarga (×1,8) · Aforo</span>
+            </button>
+            <button type="button" class="scenario-btn" data-tpl="garaje_nat">
+              <strong>Garaje Vent. Natural (≤ 5 plazas)</strong>
+              <span>10 W/m² (mín. 3 450 W) · Cables BT-29 Anexo III</span>
+            </button>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-start-guided">
+            Generar supuesto único y comenzar (Fase 1)
+          </button>
+        </div>
+
+        <!-- Modo 2: Caso libre / Mi práctica de taller -->
+        <div class="mode-card">
+          <h3>2. Caso libre / Mi práctica de taller</h3>
+          <p>
+            Introduce libremente los datos reales del panel o maqueta que estás montando en el taller (vivienda, local, cuadro de pruebas, etc.).
+            Todas las validaciones normativas, calculadora de apoyo, esquema unifilar SVG y auditoría final seguirán activas.
+          </p>
+          <div class="alert alert-info" style="margin-bottom:14px;">
+            <strong>Recomendado para montaje real en panel:</strong> recuerda usar datos identificativos ficticios para el titular y la empresa
+            instaladora, y anotar las medidas reales obtenidas con el comprobador multifunción en la Fase 7.
+          </div>
+          <button type="button" class="btn btn-success" id="btn-start-free">
+            Iniciar «Caso libre / Mi práctica de taller»
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ÁREA DE TRABAJO EN 7 FASES -->
+    <section id="workspace-screen" style="display:none;">
+      <div class="stepper-wrap">
+        <div class="progress-bar-bg">
+          <div id="progress-bar-fill" class="progress-bar-fill" style="width:0%;"></div>
+        </div>
+        <div class="stepper" id="stepper"></div>
+      </div>
+
+      <div id="scenario-banner" class="scenario-banner"></div>
+
+      <div id="phase-content"></div>
+    </section>
+  </main>
+
+  <footer class="license-footer" role="contentinfo">
+    <p>Licencia CC BY-NC-SA 4.0 · Recurso educativo abierto sin ánimo de lucro publicado por fffg17educa. Se permite su uso, copia, adaptación y difusión con fines docentes o no comerciales, citando a fffg17educa y compartiendo cualquier obra derivada bajo esta misma licencia. Prohibido su uso comercial.</p>
+  </footer>
+
+  <!-- MODAL CHULETA REBT Y GLOSARIO -->
+  <div id="chuleta-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="chuleta-title">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong id="chuleta-title">Chuleta REBT · Guías Técnicas de Aplicación y Glosario</strong>
+        <button type="button" class="btn btn-sm" id="btn-close-chuleta">Cerrar ✕</button>
+      </div>
+      <div class="modal-tabs" id="chuleta-tabs">
+        <button type="button" class="modal-tab active" data-tab="bt10">BT-10 y Límites ΔU</button>
+        <button type="button" class="modal-tab" data-tab="bt25">BT-25 Viviendas</button>
+        <button type="button" class="modal-tab" data-tab="bt21">BT-21 Tubos y BT-19</button>
+        <button type="button" class="modal-tab" data-tab="protecciones">BT-17 / TT / Baños / UNE</button>
+        <button type="button" class="modal-tab" data-tab="glosario">Glosario</button>
+        <button type="button" class="modal-tab" data-tab="errores">Top 10 Errores CLM</button>
+      </div>
+      <div class="modal-body" id="chuleta-body"></div>
+    </div>
+  </div>
+
+  <script src="rebt_data.js"></script>
+  <script src="unifilar.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
