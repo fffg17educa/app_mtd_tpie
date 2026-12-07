@@ -31,6 +31,8 @@ Diseñado para el módulo profesional **Técnicas y Procesos en Instalaciones El
 - `rebt_data.js`: tablas reglamentarias del REBT, Guías Técnicas, glosario y generador de supuestos.
 - `unifilar.js`: motor gráfico vectorial (SVG) y exportador CAD (DXF AC1009 / PNG) bajo norma IEC 60617.
 - `app.js`: lógica de validación normativa, cálculo de parámetros eléctricos, pistas escalonadas y auditoría final.
+- `ARCHITECTURE.md`: guía técnica de arquitectura, invariantes de cálculo REBT y mantenimiento del proyecto.
+- `LICENSE`: texto completo de la licencia abierta **CC BY-NC-SA 4.0**.
 
 ---
 
