@@ -89,3 +89,31 @@ Si modificas validaciones, fórmulas o pantallas, conserva siempre estos invaria
 2. **Añadir la carga inicial de circuitos en `app.js`:** incorpora el `templateId` en `buildInitialCircuitsForScenario(sc)` con potencias coherentes (`Ib ≤ PIA ≤ Iadm`) y, si necesita más de 5 circuitos, inicializa los diferenciales necesarios en `startGuidedScenario(tplId)`.
 3. **Añadir selector y reglas específicas (si aplica):** agrega el botón `.scenario-btn[data-tpl="..."]` en `index.html` y, si requiere comprobaciones particulares propias en Fase 2 o Fase 3, añádelas en `renderPhase2` / `renderPhase3`.
 4. **Regenerar y verificar:** tras editar cualquier archivo de `app_mtd_tpie/`, regenera la versión autocontenida en `dist/Asistente_MTD_CIE_CLM_Alumnos.html` y comprueba ambos archivos abiertos por `file://` (0 errores de consola, esquema SVG/PNG/DXF correcto, pie de licencia visible en pantalla e impresión y flujo completo de Fases 1 a 7).
+
+---
+
+## 5. Empaquetado, esquema de estado y flujo de versiones
+
+### 5.1. Regeneración de `dist/Asistente_MTD_CIE_CLM_Alumnos.html`
+- Cada modificación en `index.html`, `styles.css`, `rebt_data.js`, `unifilar.js` o `app.js` exige regenerar `dist/Asistente_MTD_CIE_CLM_Alumnos.html` incrustando el CSS en `<style>` y los JS en `<script>` en el orden estricto (`rebt_data.js`, `unifilar.js`, `app.js`) para evitar que el paquete autocontenido quede desfasado.
+- Tras regenerar, verificar que no existen cadenas `</script` o `</style` residuales dentro del código inyectado y comprobar su apertura directa por `file://` sin errores de consola.
+
+### 5.2. Estructura de `state` y compatibilidad de archivos `.JSON`
+- Claves principales del objeto `state` persistido en `localStorage` (`mtd_clm_tpie_app_v1`): `mode`, `templateId`, `phase`, `maxUnlocked`, `validated`, `hintsUsed`, `circuits`, `c4Split`, `differentials`, `cuadro`, `ensayos` y `receptors`.
+- Al importar un archivo `.JSON` (`#input-import-json`), aplicar siempre las mismas funciones de saneamiento que al iniciar (`normalizeDiffInA`, `syncDescargaFromReceptors` y valores por defecto) para garantizar compatibilidad con copias guardadas en revisiones anteriores.
+
+### 5.3. Mapa rápido de las 7 fases y auditoría cruzada (`A..F`)
+- **Fase 1:** Encuadre reglamentario (ITC-BT-04) y previsión de cargas (ITC-BT-10).
+- **Fase 2:** Esquema general, acometida, CGP, LGA, centralización, DI e IGA.
+- **Fase 3:** Receptores, factores de potencia/arranque y alumbrado de descarga (`×1,8`).
+- **Fase 4:** Circuitos interiores (ITC-BT-25), división `C4.1/C4.2/C4.3` y protecciones PIA.
+- **Fase 5:** Cálculo eléctrico de líneas (`Ib`, `Iz` con agrupamiento, `ΔU %`, sección y tubo).
+- **Fase 6:** Cuadro general de mando y protección (CGMP), diferenciales (`≤ 5` circuitos/ID) y puesta a tierra (`RA`).
+- **Fase 7:** Verificaciones y ensayos reglamentarios (ITC-BT-19), auditoría cruzada (`A..F`) y exportación de textos para CIE/MTD.
+- `computeCrossAudit()` contrasta coherencia entre previsión de potencia (`A`), intensidad general e IGA (`B`), carga y caída de tensión de circuitos (`C`), distribución por diferenciales (`D`), puesta a tierra y aislamiento (`E`) y completitud de expediente (`F`).
+
+### 5.4. Versionado semántico y publicación de *releases* (`gh`)
+- Seguir versionado semántico (`vMAJOR.MINOR.PATCH` con sufijos `-alpha.N` o `-beta.N` durante el desarrollo y contraste).
+- Al cerrar un hito o revisión diferenciada, crear una etiqueta y *pre-release* nuevo en `main` con `gh release create <tag> dist\Asistente_MTD_CIE_CLM_Alumnos.html --prerelease --title "<título>" --notes "<notas>"`.
+- Usar `gh release upload <tag> dist\Asistente_MTD_CIE_CLM_Alumnos.html --clobber` únicamente para sustituir el paquete adjunto dentro de una misma etiqueta en revisión sin crear un corte de versión nuevo.
+
