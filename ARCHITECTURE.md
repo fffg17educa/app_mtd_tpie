@@ -15,7 +15,7 @@ Este documento describe la arquitectura interna, las decisiones técnicas y los 
    2. `unifilar.js` → define `window.UNIFILAR_BUILDER`
    3. `app.js` → IIFE en `"use strict"` que consume `window.REBT_DATA` y `window.UNIFILAR_BUILDER`, arrancando en `DOMContentLoaded` (`init()`).
 3. **Empaquetado en un único archivo HTML:**
-   El proyecto incluye en `alumnos/Asistente_MTD_CIE_CLM_Alumnos.html` un HTML único autocontenido para distribuir al alumnado, generado sustituyendo `<link rel="stylesheet" href="styles.css">` por `<style>...</style>` e incrustando `rebt_data.js`, `unifilar.js` y `app.js` en etiquetas `<script>...</script>` en ese mismo orden.
+   El proyecto incluye en `dist/Asistente_MTD_CIE_CLM_Alumnos.html` un HTML único autocontenido para distribuir al alumnado, generado sustituyendo `<link rel="stylesheet" href="styles.css">` por `<style>...</style>` e incrustando `rebt_data.js`, `unifilar.js` y `app.js` en etiquetas `<script>...</script>` en ese mismo orden.
    - **Regla de seguridad HTML:** evitar escribir las subcadenas literales `</script` o `</style` dentro de cadenas o comentarios de los archivos JS/CSS para no cerrar prematuramente las etiquetas en la versión empaquetada.
 
 ---
@@ -88,4 +88,4 @@ Si modificas validaciones, fórmulas o pantallas, conserva siempre estos invaria
 1. **Definir la plantilla en `rebt_data.js`:** añade un bloque en `generateScenario(templateId)` con `expected`, `circuitLengths` y `suggestedReceptors`.
 2. **Añadir la carga inicial de circuitos en `app.js`:** incorpora el `templateId` en `buildInitialCircuitsForScenario(sc)` con potencias coherentes (`Ib ≤ PIA ≤ Iadm`) y, si necesita más de 5 circuitos, inicializa los diferenciales necesarios en `startGuidedScenario(tplId)`.
 3. **Añadir selector y reglas específicas (si aplica):** agrega el botón `.scenario-btn[data-tpl="..."]` en `index.html` y, si requiere comprobaciones particulares propias en Fase 2 o Fase 3, añádelas en `renderPhase2` / `renderPhase3`.
-4. **Regenerar y verificar:** tras editar cualquier archivo de `app_mtd_tpie/`, regenera la versión autocontenida en `alumnos/Asistente_MTD_CIE_CLM_Alumnos.html` y comprueba ambos archivos abiertos por `file://` (0 errores de consola, esquema SVG/PNG/DXF correcto, pie de licencia visible en pantalla e impresión y flujo completo de Fases 1 a 7).
+4. **Regenerar y verificar:** tras editar cualquier archivo de `app_mtd_tpie/`, regenera la versión autocontenida en `dist/Asistente_MTD_CIE_CLM_Alumnos.html` y comprueba ambos archivos abiertos por `file://` (0 errores de consola, esquema SVG/PNG/DXF correcto, pie de licencia visible en pantalla e impresión y flujo completo de Fases 1 a 7).
