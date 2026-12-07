@@ -31,6 +31,7 @@ Diseñado para el módulo profesional **Técnicas y Procesos en Instalaciones El
 - `rebt_data.js`: tablas reglamentarias del REBT, Guías Técnicas, glosario y generador de supuestos.
 - `unifilar.js`: motor gráfico vectorial (SVG) y exportador CAD (DXF AC1009 / PNG) bajo norma IEC 60617.
 - `app.js`: lógica de validación normativa, cálculo de parámetros eléctricos, pistas escalonadas y auditoría final.
+- `alumnos/Asistente_MTD_CIE_CLM_Alumnos.html`: versión autocontenida en un único archivo HTML (CSS y JS incrustados) lista para entregar al alumnado.
 - `ARCHITECTURE.md`: guía técnica de arquitectura, invariantes de cálculo REBT y mantenimiento del proyecto.
 - `LICENSE`: texto completo de la licencia abierta **CC BY-NC-SA 4.0**.
 
@@ -38,8 +39,8 @@ Diseñado para el módulo profesional **Técnicas y Procesos en Instalaciones El
 
 ## Uso rápido
 
-1. Descarga o clona este repositorio en tu equipo.
-2. Abre el archivo `index.html` directamente con doble clic en cualquier navegador moderno (Chrome, Edge o Firefox), sin necesidad de servidor ni conexión a internet.
+1. Descarga o clona este repositorio en tu equipo (o entrega directamente al alumnado el archivo único `alumnos/Asistente_MTD_CIE_CLM_Alumnos.html`).
+2. Abre `index.html` (versión modular) o `alumnos/Asistente_MTD_CIE_CLM_Alumnos.html` (versión autocontenida) directamente con doble clic en cualquier navegador moderno (Chrome, Edge o Firefox), sin necesidad de servidor ni conexión a internet.
 3. Completa las 7 fases, exporta el esquema unifilar y copia los bloques validados para trasladarlos a las plantillas documentales de la MTD y el CIE.
 
 *(Nota: Este recurso tiene finalidad exclusivamente docente. En las prácticas deben emplearse siempre datos identificativos ficticios para titulares, NIF, CUPS y empresas instaladoras).*
