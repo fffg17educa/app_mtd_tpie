@@ -48,7 +48,7 @@ Motor único compartido entre el previsualizador SVG, la exportación raster PNG
   - `drawSpdIEC` / `dxfSpdIEC`: descargador de sobretensiones (BT-23) en derivación bajo el IGA fiel a `sobretesiones.png`: bornes circulares `○`, cuchilla desconectadora oblicua con disparador térmico + magnético adosado, cuerpo vertical, salida a tierra `PE` y cartela `SPD (BT-23)`.
 - **Exportación DXF (`renderDXF(state)` / `downloadDXF`):**
   - Versión **ASCII `AC1009` (AutoCAD R12)** con conversión de coordenadas `fy(y) = height - y` y saneado de caracteres (`toDxfAscii`, convirtiendo `Ø` a `%%c`).
-  - Secciones emitidas en orden estándar: `HEADER` (`$ACADVER`, `$LTSCALE`, `$LIMMIN/$LIMMAX`, `$EXTMIN/$EXTMAX`), `TABLES` (`LTYPE` `CONTINUOUS`, `DASHED` y `DASHED_SM`, `LAYER`, `STYLE` `STANDARD`), `BLOCKS` (sección vacía para compatibilidad estricta con AutoCAD), `ENTITIES` y `EOF`.
+  - Secciones emitidas en orden estándar: `HEADER` (`$ACADVER`, `$LTSCALE`, `$LIMMIN/$LIMMAX`, `$EXTMIN/$EXTMAX`), `TABLES` (`VPORT` `*ACTIVE` centrado, `LTYPE` `CONTINUOUS`, `DASHED` y `DASHED_SM`, `LAYER`, `STYLE` `STANDARD`), `BLOCKS` (sección vacía para compatibilidad estricta con AutoCAD), `ENTITIES` y `EOF`.
   - Capas diferenciadas por color ACI: `0` (`7`), `MARCO` (`7`), `LINEAS` (`150`), `PROTECCIONES` (`1`), `TIERRA_PE` (`92`) y `TEXTOS` (`7`), sin recuadros rojos alrededor de las etiquetas de protecciones.
 - **Exportación PNG (`downloadPNG`):** serializa el SVG en un `<canvas>` escalado `2x` sobre fondo blanco `#ffffff` sin dependencias externas.
 

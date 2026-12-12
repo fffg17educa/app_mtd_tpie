@@ -668,6 +668,35 @@ window.UNIFILAR_BUILDER = (function () {
       "0", "ENDSEC"
     ].join("\r\n");
 
+    const viewCenterX = width / 2;
+    const viewCenterY = height / 2;
+    const padW = width * 1.10;
+    const padH = height * 1.15;
+    const viewHeight = Math.max(padH, padW / 1.85);
+    const viewAspect = padW / viewHeight;
+
+    const vportTable = [
+      "0", "TABLE", "2", "VPORT", "70", "1",
+      "0", "VPORT", "2", "*ACTIVE", "70", "0",
+      "10", "0.0", "20", "0.0",
+      "11", "1.0", "21", "1.0",
+      "12", fx(viewCenterX), "22", fx(viewCenterY),
+      "13", "0.0", "23", "0.0",
+      "14", "10.0", "24", "10.0",
+      "15", "10.0", "25", "10.0",
+      "16", "0.0", "26", "0.0", "36", "1.0",
+      "17", "0.0", "27", "0.0", "37", "0.0",
+      "40", viewHeight.toFixed(2),
+      "41", viewAspect.toFixed(4),
+      "42", "50.0",
+      "43", "0.0",
+      "44", "0.0",
+      "50", "0.0",
+      "51", "0.0",
+      "71", "0", "72", "100", "73", "1", "74", "1", "75", "0", "76", "0", "77", "0", "78", "0",
+      "0", "ENDTAB"
+    ].join("\r\n");
+
     const ltypeTable = [
       "0", "TABLE", "2", "LTYPE", "70", "3",
       "0", "LTYPE", "2", "CONTINUOUS", "70", "0", "3", "Solid line", "72", "65", "73", "0", "40", "0.0",
@@ -698,6 +727,7 @@ window.UNIFILAR_BUILDER = (function () {
 
     const tablesSec = [
       "0", "SECTION", "2", "TABLES",
+      vportTable,
       ltypeTable,
       layerTable,
       styleTable,
