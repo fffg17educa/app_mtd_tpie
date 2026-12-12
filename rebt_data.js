@@ -131,6 +131,36 @@ window.REBT_DATA = (function () {
     { id: "hueco_obra", label: "Hueco de construcción", minV: "0,6/1 kV", tubeTable: "none" }
   ];
 
+  // Cajas de Protección y Medida (ref. i-DE NI 42.72.00 / ITC-BT-13)
+  const CPM_TYPES = {
+    "CPM1-D2-M": { label: "CPM1-D2-M · 1 usuario monofásico (≤ 63 A · 1 BUC NH-00)", fases: "Monofásica", maxIn: 63, maxKw: 15 },
+    "CPM2-D4-M": { label: "CPM2-D4-M · 1 usuario trifásico (≤ 63 A · 3 BUC NH-00)", fases: "Trifásica", maxIn: 63, maxKw: 43.6 },
+    "CPM-2": { label: "CPM-2 · 2 usuarios mismo emplazamiento (≤ 63 A/usuario)", fases: "Ambas", maxIn: 63, maxKw: 43.6 }
+  };
+
+  // Cajas Generales de Protección (ref. i-DE NI 76.50.01 / MT 2.80.12 Tabla 2)
+  const CGP_TYPES = {
+    "CGP-7-100/BUC": { label: "CGP-7-100/BUC · 100 A (≤ 62 kW · fachada/nicho)", inA: 100, maxKw: 62, acometida: "Ambas" },
+    "CGP-7-160/BUC": { label: "CGP-7-160/BUC · 160 A (≤ 99 kW · fachada/nicho)", inA: 160, maxKw: 99, acometida: "Ambas" },
+    "CGP-7-250/BUC": { label: "CGP-7-250/BUC · 250 A (≤ 155 kW · fachada/nicho)", inA: 250, maxKw: 155, acometida: "Ambas" },
+    "CGP-9-250/BUC": { label: "CGP-9-250/BUC · 250 A (≤ 155 kW · subt. interior)", inA: 250, maxKw: 155, acometida: "Subterránea" },
+    "CGP-10-250/BUC": { label: "CGP-10-250/BUC · 250 A (≤ 155 kW · subt. nicho fachada)", inA: 250, maxKw: 155, acometida: "Subterránea" },
+    "CGP-7-400/BUC": { label: "CGP-7-400/BUC · 400 A (≤ 249 kW · cliente único T.I.)", inA: 400, maxKw: 249, acometida: "Ambas" }
+  };
+
+  const FUSIBLES_CPM_GG = [25, 32, 40, 50, 63, 80, 100];
+  const FUSIBLES_CGP_GG = [63, 80, 100, 125, 160, 200, 250, 315];
+
+  // Tabla 1 de MT 2.80.12 (pág. 17): LGA Cu RZ1 enterrado bajo tubo (cos phi = 0,9)
+  const LGA_MT28012_TAB1 = [
+    { maxKw: 39, sFase: 16, sN: 10, sPe: 10, lConc: 14, lParc: 28, tubo: 75, cgpIn: 100, maxFus: 63 },
+    { maxKw: 50, sFase: 25, sN: 16, sPe: 16, lConc: 17, lParc: 33, tubo: 110, cgpIn: 100, maxFus: 80 },
+    { maxKw: 78, sFase: 50, sN: 25, sPe: 25, lConc: 20, lParc: 41, tubo: 125, cgpIn: 160, maxFus: 125 },
+    { maxKw: 125, sFase: 95, sN: 50, sPe: 50, lConc: 22, lParc: 44, tubo: 140, cgpIn: 250, maxFus: 200 },
+    { maxKw: 156, sFase: 150, sN: 95, sPe: 95, lConc: 27, lParc: 53, tubo: 180, cgpIn: 250, maxFus: 250 },
+    { maxKw: 196, sFase: 240, sN: 150, sPe: 150, lConc: 29, lParc: 57, tubo: 225, cgpIn: 400, maxFus: 315 }
+  ];
+
   // Límites de caída de tensión (Guía-BT-Anexo 2 Tabla 6)
   const CDT_LIMITS = {
     lga_concentrados: 0.5,
@@ -414,6 +444,11 @@ window.REBT_DATA = (function () {
     TUBO_SUPERFICIAL_TAB2,
     TUBO_ENTERRADO_TAB9,
     METODOS_BT20,
+    CPM_TYPES,
+    CGP_TYPES,
+    FUSIBLES_CPM_GG,
+    FUSIBLES_CGP_GG,
+    LGA_MT28012_TAB1,
     CDT_LIMITS,
     GLOSSARY,
     TOP_10_ERRORS,

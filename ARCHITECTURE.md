@@ -98,9 +98,10 @@ Si modificas validaciones, fórmulas o pantallas, conserva siempre estos invaria
 - Cada modificación en `index.html`, `styles.css`, `rebt_data.js`, `unifilar.js` o `app.js` exige regenerar `dist/Asistente_MTD_CIE_CLM_Alumnos.html` incrustando el CSS en `<style>` y los JS en `<script>` en el orden estricto (`rebt_data.js`, `unifilar.js`, `app.js`) para evitar que el paquete autocontenido quede desfasado.
 - Tras regenerar, verificar que no existen cadenas `</script` o `</style` residuales dentro del código inyectado y comprobar su apertura directa por `file://` sin errores de consola.
 
-### 5.2. Estructura de `state` y compatibilidad de archivos `.JSON`
-- Claves principales del objeto `state` persistido en `localStorage` (`mtd_clm_tpie_app_v1`): `mode`, `templateId`, `phase`, `maxUnlocked`, `validated`, `hintsUsed`, `circuits`, `c4Split`, `differentials`, `cuadro`, `ensayos` y `receptors`.
-- Al importar un archivo `.JSON` (`#input-import-json`), aplicar siempre las mismas funciones de saneamiento que al iniciar (`normalizeDiffInA`, `syncDescargaFromReceptors` y valores por defecto) para garantizar compatibilidad con copias guardadas en revisiones anteriores.
+### 5.2. Estructura de `state`, versionado y compatibilidad retroactiva
+- **Identificador de versión y esquema:** `APP_VERSION` (`v0.1.0-alpha.3`) y `STATE_SCHEMA_VERSION` (`2`) quedan visibles en cabecera (`#app-version-pill`), pie/impresión (`#footer-version`), informe final (`7.3` + `buildDocxReportTexts()`) y archivos `.json` exportados (`appVersion`, `createdWithVersion`, `importedFromVersion`, `schemaVersion`, `exportedAt`).
+- **Invariante de persistencia (`localStorage`):** mantener siempre `STORAGE_KEY = "mtd_clm_tpie_app_v1"` para conservar el progreso guardado del alumnado al actualizar de una versión `alpha` a otra.
+- **Migración al reanudar o importar `.json` (`migrateState()`):** tanto al pulsar *Continuar práctica guardada* como al importar un archivo `.json` (`#input-import-json`), `migrateState(raw)` fusiona los campos nuevos desde `createEmptyState()` conservando íntegramente todas las fases validadas, receptores, circuitos y valores heredados (sin bloquear archivos sin `appVersion` o de versiones previas), y aplica `ensureDifferentialIntegrity()` y `normalizeEnlaceDefaults()`.
 
 ### 5.3. Mapa rápido de las 7 fases y auditoría cruzada (`A..F`)
 - **Fase 1:** Encuadre reglamentario (ITC-BT-04) y previsión de cargas (ITC-BT-10).
@@ -114,8 +115,9 @@ Si modificas validaciones, fórmulas o pantallas, conserva siempre estos invaria
 
 ### 5.4. Versionado semántico y publicación de *releases* (`gh`)
 - Seguir versionado semántico (`vMAJOR.MINOR.PATCH` con sufijos `-alpha.N` o `-beta.N` durante el desarrollo y contraste).
-- Al cerrar un hito o revisión diferenciada, crear una etiqueta y *pre-release* nuevo en `main` con `gh release create <tag> dist\Asistente_MTD_CIE_CLM_Alumnos.html --prerelease --title "<título>" --notes "<notas>"`.
-- Usar `gh release upload <tag> dist\Asistente_MTD_CIE_CLM_Alumnos.html --clobber` únicamente para sustituir el paquete adjunto dentro de una misma etiqueta en revisión sin crear un corte de versión nuevo.
+- Cada cambio publicado debe incrementar `v0.1.0-alpha.x` de forma coherente en `app.js` (`APP_VERSION`), `index.html` (`#app-version-pill` y `#footer-version`) y `README.md`, regenerar `dist/Asistente_MTD_CIE_CLM_Alumnos.html` y crear/actualizar el tag y *pre-release* en GitHub.
+- Al cerrar un hito o revisión diferenciada, crear una etiqueta y *pre-release* nuevo en `main` con `gh release create <tag> dist/Asistente_MTD_CIE_CLM_Alumnos.html --prerelease --title "<título>" --notes "<notas>"`.
+- Usar `gh release upload <tag> dist/Asistente_MTD_CIE_CLM_Alumnos.html --clobber` únicamente para sustituir el paquete adjunto dentro de una misma etiqueta en revisión sin crear un corte de versión nuevo.
 
 ### 5.5. Despliegue web en Cloudflare Workers y Firebase Hosting (`mtd-jccm`)
 - **Principio de separación web vs. *offline*:** tanto Cloudflare Workers Static Assets (`wrangler.jsonc` + `.assetsignore`) como Firebase Hosting (`firebase.json` + `.firebaserc`) publican únicamente los cinco archivos de la aplicación web en la raíz (`index.html`, `styles.css`, `rebt_data.js`, `unifilar.js`, `app.js`), excluyendo expresamente `dist/Asistente_MTD_CIE_CLM_Alumnos.html`, la documentación (`.md`, `LICENSE`), los archivos de configuración y `.github/`.
