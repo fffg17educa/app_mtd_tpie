@@ -3,9 +3,18 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#16365C">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="MTD/CIE CLM">
   <title>Asistente MTD y CIE · Castilla-La Mancha (TPIE)</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <!-- Cabecera discreta de contexto docente (separada de los campos del expediente técnico) -->
@@ -18,7 +27,7 @@
   <header class="app-header">
     <div class="header-inner">
       <div class="brand">
-        <h1>Asistente Interactivo · MTD y CIE de Castilla-La Mancha (REBT) <span id="app-version-pill" class="version-pill">v0.1.0-alpha.3</span></h1>
+        <h1>Asistente Interactivo · MTD y CIE de Castilla-La Mancha (REBT) <span id="app-version-pill" class="version-pill">v0.1.0-alpha.4</span></h1>
         <p>Recorrido guiado paso a paso en 7 fases con verificación normativa y exportación para taller</p>
       </div>
       <div class="header-actions">
@@ -34,6 +43,11 @@
       </div>
     </div>
   </header>
+
+  <div id="pwa-update-banner" class="pwa-update-banner" style="display:none;" role="status" aria-live="polite">
+    <span>Nueva versión disponible en GitHub (tu progreso guardado se conserva).</span>
+    <button type="button" class="btn btn-sm btn-primary" id="btn-pwa-reload">Actualizar ahora</button>
+  </div>
 
   <main class="container">
     <!-- PANTALLA DE INICIO / SELECTOR DE MODO -->
@@ -113,7 +127,7 @@
   </main>
 
   <footer class="license-footer" role="contentinfo">
-    <p>Versión <strong id="footer-version">v0.1.0-alpha.3</strong> · Licencia CC BY-NC-SA 4.0 · Recurso educativo abierto sin ánimo de lucro publicado por fffg17educa. Se permite su uso, copia, adaptación y difusión con fines docentes o no comerciales, citando a fffg17educa y compartiendo cualquier obra derivada bajo esta misma licencia. Prohibido su uso comercial.</p>
+    <p>Versión <strong id="footer-version">v0.1.0-alpha.4</strong> · Licencia CC BY-NC-SA 4.0 · Recurso educativo abierto sin ánimo de lucro publicado por fffg17educa. Se permite su uso, copia, adaptación y difusión con fines docentes o no comerciales, citando a fffg17educa y compartiendo cualquier obra derivada bajo esta misma licencia. Prohibido su uso comercial.</p>
   </footer>
 
   <!-- MODAL CHULETA REBT Y GLOSARIO -->
@@ -135,8 +149,8 @@
     </div>
   </div>
 
-  <script src="rebt_data.js"></script>
-  <script src="unifilar.js"></script>
-  <script src="app.js"></script>
+  <script src="./rebt_data.js"></script>
+  <script src="./unifilar.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>

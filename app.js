@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  const APP_VERSION = "v0.1.0-alpha.3";
+  const APP_VERSION = "v0.1.0-alpha.4";
   const STATE_SCHEMA_VERSION = 2;
   const STORAGE_KEY = "mtd_clm_tpie_app_v1";
   const DATA = window.REBT_DATA;
@@ -632,10 +632,12 @@
     const b = document.getElementById("scenario-banner");
     const sc = state.scenario || {};
     b.innerHTML = `
-      <div>
-        <span class="code-chip">${esc(sc.code || "TALLER")}</span>
-        <strong>${esc(sc.title || "Práctica de taller")}</strong>
-        ${state.mode === "guided" ? `<button type="button" class="btn btn-sm" id="btn-reroll" style="float:right;">Nuevo supuesto similar</button>` : ""}
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div>
+          <span class="code-chip">${esc(sc.code || "TALLER")}</span>
+          <strong>${esc(sc.title || "Práctica de taller")}</strong>
+        </div>
+        ${state.mode === "guided" ? `<button type="button" class="btn btn-sm" id="btn-reroll">Nuevo supuesto similar</button>` : ""}
       </div>
       <div style="margin-top:4px;color:#334155;">${esc(sc.summary || "")}</div>
     `;
@@ -1124,7 +1126,7 @@
       const sub = num(r.ud, 0) * num(r.pUnit, 0);
       return `<tr>
         <td><input type="text" data-rec="${i}" data-k="circuito" value="${esc(r.circuito)}" style="width:65px;text-align:center;"></td>
-        <td><input type="text" data-rec="${i}" data-k="desc" value="${esc(r.desc)}"></td>
+        <td><input type="text" data-rec="${i}" data-k="desc" value="${esc(r.desc)}" style="min-width:160px;"></td>
         <td><input type="number" min="1" data-rec="${i}" data-k="ud" value="${esc(r.ud)}" style="width:60px;text-align:center;"></td>
         <td><input type="number" min="1" data-rec="${i}" data-k="pUnit" value="${esc(r.pUnit)}" style="width:85px;text-align:right;"></td>
         <td style="text-align:right;font-weight:700;">${sub} W</td>
@@ -1145,8 +1147,9 @@
           <em>(Nota legal MTD CLM: el sellado del CIE no autoriza la puesta en marcha de receptores sujetos a reglamentos propios, como RITE o máquinas).</em>
         </p>
 
+        <div class="table-scroll-hint">Desliza la tabla horizontalmente ↔</div>
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table table-medium">
             <thead>
               <tr>
                 <th>Circ.</th>
@@ -1458,8 +1461,9 @@
         </div>` : ""}
 
         <h4 style="margin:12px 0 6px;color:#16365C;">4.2. Derivación Individual (D.I.) — Límite ΔU máx: ${maxCdtDI} %</h4>
+        <div class="table-scroll-hint">Desliza la tabla horizontalmente ↔</div>
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table table-wide">
             <thead>
               <tr>
                 <th>P cálc. (kW)</th>
@@ -1476,9 +1480,9 @@
             </thead>
             <tbody>
               <tr>
-                <td><input type="number" step="0.01" id="di-p" value="${esc(e.diPotenciaKw || round2(potPrevW/1000))}"></td>
-                <td><input type="number" id="di-v" value="${esc(tensV)}"></td>
-                <td><input type="number" step="0.01" id="di-i" value="${esc(e.diIntensidad)}" placeholder="Ib (A)"></td>
+                <td><input type="number" step="0.01" id="di-p" value="${esc(e.diPotenciaKw || round2(potPrevW/1000))}" style="min-width:68px;"></td>
+                <td><input type="number" id="di-v" value="${esc(tensV)}" style="min-width:62px;"></td>
+                <td><input type="number" step="0.01" id="di-i" value="${esc(e.diIntensidad)}" placeholder="Ib (A)" style="min-width:68px;"></td>
                 <td>
                   <select id="di-s">
                     <option value="">--</option>
@@ -1500,7 +1504,7 @@
                   </select>
                 </td>
                 <td>
-                  <select id="di-met">
+                  <select id="di-met" style="min-width:155px;">
                     <option value="">-- Elegir método --</option>
                     ${DATA.METODOS_BT20.map(m => `<option value="${m.id}" ${e.diMetodo === m.id ? "selected" : ""}>${esc(m.label)}</option>`).join("")}
                   </select>
@@ -1911,8 +1915,9 @@
           </div>
         </div>` : ""}
 
+        <div class="table-scroll-hint">Desliza la tabla horizontalmente ↔ (la columna Cód. queda fija)</div>
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table table-circuits table-sticky-first">
             <thead>
               <tr>
                 <th>Cód.</th>
@@ -2208,8 +2213,9 @@
         </div>
 
         <h4 style="margin:12px 0 6px;color:#16365C;">6.2. Diferenciales (máx. 5 circuitos/ID) y Protección Esquema TT (ITC-BT-24)</h4>
+        <div class="table-scroll-hint">Desliza la tabla horizontalmente ↔</div>
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table table-medium">
             <thead>
               <tr><th>ID</th><th>Calibre In (≥ IGA ${igaA} A)</th><th>Sensibilidad IΔn</th><th>Tipo</th><th>Circuitos asignados</th><th>Quitar</th></tr>
             </thead>
@@ -2253,6 +2259,7 @@
         </div>
 
         <h4 style="margin:14px 0 6px;color:#16365C;">6.3. Esquema Unifilar generado dinámicamente (listo para pegar en Plantilla_MTD_CLM_Taller.docx)</h4>
+        <div class="table-scroll-hint">Desliza horizontalmente para recorrer el esquema unifilar ↔</div>
         <div class="svg-scroll" id="unifilar-container">${svgStr}</div>
         <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" class="btn btn-sm btn-primary" id="btn-dl-png">Descargar Esquema Unifilar (.PNG)</button>
@@ -2979,6 +2986,57 @@
       reader.readAsText(file);
       e.target.value = "";
     });
+
+    registerServiceWorker();
+  }
+
+  function registerServiceWorker() {
+    if (!("serviceWorker" in navigator)) return;
+    const proto = window.location.protocol;
+    const host = window.location.hostname;
+    const isSecure = proto === "https:" || host === "localhost" || host === "127.0.0.1";
+    if (!isSecure) return;
+
+    const showUpdateBanner = (waitingWorker) => {
+      const banner = document.getElementById("pwa-update-banner");
+      const btn = document.getElementById("btn-pwa-reload");
+      if (!banner || !btn) return;
+      banner.style.display = "flex";
+      btn.onclick = () => {
+        if (waitingWorker) {
+          waitingWorker.postMessage({ type: "SKIP_WAITING" });
+        } else {
+          window.location.reload();
+        }
+      };
+    };
+
+    let refreshing = false;
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController || refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    });
+
+    navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" })
+      .then((reg) => {
+        if (reg.waiting && hadController) {
+          showUpdateBanner(reg.waiting);
+        }
+        reg.addEventListener("updatefound", () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener("statechange", () => {
+            if (nw.state === "installed" && navigator.serviceWorker.controller) {
+              showUpdateBanner(nw);
+            }
+          });
+        });
+      })
+      .catch(() => {
+        // Ignorar en entornos sin soporte de SW o acceso restringido
+      });
   }
 
   document.addEventListener("DOMContentLoaded", init);

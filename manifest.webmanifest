@@ -1,0 +1,40 @@
+{
+  "id": "./",
+  "name": "Asistente Interactivo MTD y CIE · Castilla-La Mancha (REBT)",
+  "short_name": "MTD/CIE CLM",
+  "description": "Asistente docente en 7 fases para Memoria Técnica de Diseño (MTD) y Certificado de Instalación Eléctrica (CIE) en Castilla-La Mancha (REBT).",
+  "lang": "es-ES",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F1F5F9",
+  "theme_color": "#16365C",
+  "categories": ["education", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192-maskable.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

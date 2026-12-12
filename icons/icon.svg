@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="96" fill="#16365C"/>
+  <rect x="44" y="44" width="424" height="424" rx="72" fill="#1F4E79" stroke="#60A5FA" stroke-width="10"/>
+  <!-- Marco de cuadro eléctrico -->
+  <rect x="116" y="96" width="280" height="320" rx="26" fill="#0F2744" stroke="#E2E8F0" stroke-width="14"/>
+  <!-- Rayo central (ámbar) -->
+  <polygon points="274,132 198,256 254,256 232,344 316,220 260,220" fill="#F59E0B" stroke="#FEF3C7" stroke-width="6" stroke-linejoin="round"/>
+  <!-- Símbolo de puesta a tierra abajo -->
+  <line x1="256" y1="354" x2="256" y2="376" stroke="#34D399" stroke-width="10" stroke-linecap="round"/>
+  <line x1="214" y1="376" x2="298" y2="376" stroke="#34D399" stroke-width="10" stroke-linecap="round"/>
+  <line x1="230" y1="392" width="52" x2="282" y2="392" stroke="#34D399" stroke-width="9" stroke-linecap="round"/>
+</svg>

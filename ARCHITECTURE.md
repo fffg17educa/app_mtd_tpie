@@ -15,7 +15,7 @@ Este documento describe la arquitectura interna, las decisiones técnicas y los 
    2. `unifilar.js` → define `window.UNIFILAR_BUILDER`
    3. `app.js` → IIFE en `"use strict"` que consume `window.REBT_DATA` y `window.UNIFILAR_BUILDER`, arrancando en `DOMContentLoaded` (`init()`).
 3. **Empaquetado en un único archivo HTML:**
-   El proyecto incluye en `dist/Asistente_MTD_CIE_CLM_Alumnos.html` un HTML único autocontenido para distribuir al alumnado, generado sustituyendo `<link rel="stylesheet" href="styles.css">` por `<style>...</style>` e incrustando `rebt_data.js`, `unifilar.js` y `app.js` en etiquetas `<script>...</script>` en ese mismo orden.
+   El proyecto incluye en `dist/Asistente_MTD_CIE_CLM_Alumnos.html` un HTML único autocontenido para distribuir al alumnado, generado sustituyendo `<link rel="stylesheet" href="./styles.css">` por `<style>...</style>`, incrustando `rebt_data.js`, `unifilar.js` y `app.js` en etiquetas `<script>...</script>` en ese mismo orden, sustituyendo `./icons/icon.svg` por un favicon `data:image/svg+xml` y eliminando enlaces externos al manifiesto/iconos PNG para que no existan rutas externas rotas en `file://`.
    - **Regla de seguridad HTML:** evitar escribir las subcadenas literales `</script` o `</style` dentro de cadenas o comentarios de los archivos JS/CSS para no cerrar prematuramente las etiquetas en la versión empaquetada.
 
 ---
@@ -99,7 +99,8 @@ Si modificas validaciones, fórmulas o pantallas, conserva siempre estos invaria
 - Tras regenerar, verificar que no existen cadenas `</script` o `</style` residuales dentro del código inyectado y comprobar su apertura directa por `file://` sin errores de consola.
 
 ### 5.2. Estructura de `state`, versionado y compatibilidad retroactiva
-- **Identificador de versión y esquema:** `APP_VERSION` (`v0.1.0-alpha.3`) y `STATE_SCHEMA_VERSION` (`2`) quedan visibles en cabecera (`#app-version-pill`), pie/impresión (`#footer-version`), informe final (`7.3` + `buildDocxReportTexts()`) y archivos `.json` exportados (`appVersion`, `createdWithVersion`, `importedFromVersion`, `schemaVersion`, `exportedAt`).
+- **Identificador de versión y esquema:** `APP_VERSION` (`v0.1.0-alpha.4`) y `STATE_SCHEMA_VERSION` (`2`) quedan visibles en cabecera (`#app-version-pill`), pie/impresión (`#footer-version`), informe final (`7.3` + `buildDocxReportTexts()`) y archivos `.json` exportados (`appVersion`, `createdWithVersion`, `importedFromVersion`, `schemaVersion`, `exportedAt`).
+- **PWA con rutas relativas (`./`):** `manifest.webmanifest`, `sw.js` e `icons/` permiten instalar la app desde GitHub Pages (u otro servidor HTTPS en subruta) con `start_url: "./"` y `scope: "./"`. El Service Worker (`sw.js`) usa `CACHE_VERSION` sincronizada con `APP_VERSION`, estrategia *Network-First* para HTML/JS/CSS/manifiesto y notificación discreta `#pwa-update-banner` para aplicar nuevas versiones sin perder `localStorage`.
 - **Invariante de persistencia (`localStorage`):** mantener siempre `STORAGE_KEY = "mtd_clm_tpie_app_v1"` para conservar el progreso guardado del alumnado al actualizar de una versión `alpha` a otra.
 - **Migración al reanudar o importar `.json` (`migrateState()`):** tanto al pulsar *Continuar práctica guardada* como al importar un archivo `.json` (`#input-import-json`), `migrateState(raw)` fusiona los campos nuevos desde `createEmptyState()` conservando íntegramente todas las fases validadas, receptores, circuitos y valores heredados (sin bloquear archivos sin `appVersion` o de versiones previas), y aplica `ensureDifferentialIntegrity()` y `normalizeEnlaceDefaults()`.
 
@@ -115,7 +116,7 @@ Si modificas validaciones, fórmulas o pantallas, conserva siempre estos invaria
 
 ### 5.4. Versionado semántico y publicación de *releases* (`gh`)
 - Seguir versionado semántico (`vMAJOR.MINOR.PATCH` con sufijos `-alpha.N` o `-beta.N` durante el desarrollo y contraste).
-- Cada cambio publicado debe incrementar `v0.1.0-alpha.x` de forma coherente en `app.js` (`APP_VERSION`), `index.html` (`#app-version-pill` y `#footer-version`) y `README.md`, regenerar `dist/Asistente_MTD_CIE_CLM_Alumnos.html` y crear/actualizar el tag y *pre-release* en GitHub.
+- Cada cambio publicado debe incrementar `v0.1.0-alpha.x` de forma coherente en `app.js` (`APP_VERSION`), `sw.js` (`CACHE_VERSION`), `index.html` (`#app-version-pill` y `#footer-version`) y `README.md`, regenerar `dist/Asistente_MTD_CIE_CLM_Alumnos.html` y crear/actualizar el tag y *pre-release* en GitHub.
 - Al cerrar un hito o revisión diferenciada, crear una etiqueta y *pre-release* nuevo en `main` con `gh release create <tag> dist/Asistente_MTD_CIE_CLM_Alumnos.html --prerelease --title "<título>" --notes "<notas>"`.
 - Usar `gh release upload <tag> dist/Asistente_MTD_CIE_CLM_Alumnos.html --clobber` únicamente para sustituir el paquete adjunto dentro de una misma etiqueta en revisión sin crear un corte de versión nuevo.
 

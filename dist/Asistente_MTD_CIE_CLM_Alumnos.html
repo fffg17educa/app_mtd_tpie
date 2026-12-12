@@ -3,8 +3,14 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#16365C">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="MTD/CIE CLM">
   <title>Asistente MTD y CIE · Castilla-La Mancha (TPIE)</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%20width%3D%22512%22%20height%3D%22512%22%3E%0A%20%20%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%2296%22%20fill%3D%22%2316365C%22/%3E%0A%20%20%3Crect%20x%3D%2244%22%20y%3D%2244%22%20width%3D%22424%22%20height%3D%22424%22%20rx%3D%2272%22%20fill%3D%22%231F4E79%22%20stroke%3D%22%2360A5FA%22%20stroke-width%3D%2210%22/%3E%0A%20%20%3C%21--%20Marco%20de%20cuadro%20el%C3%A9ctrico%20--%3E%0A%20%20%3Crect%20x%3D%22116%22%20y%3D%2296%22%20width%3D%22280%22%20height%3D%22320%22%20rx%3D%2226%22%20fill%3D%22%230F2744%22%20stroke%3D%22%23E2E8F0%22%20stroke-width%3D%2214%22/%3E%0A%20%20%3C%21--%20Rayo%20central%20%28%C3%A1mbar%29%20--%3E%0A%20%20%3Cpolygon%20points%3D%22274%2C132%20198%2C256%20254%2C256%20232%2C344%20316%2C220%20260%2C220%22%20fill%3D%22%23F59E0B%22%20stroke%3D%22%23FEF3C7%22%20stroke-width%3D%226%22%20stroke-linejoin%3D%22round%22/%3E%0A%20%20%3C%21--%20S%C3%ADmbolo%20de%20puesta%20a%20tierra%20abajo%20--%3E%0A%20%20%3Cline%20x1%3D%22256%22%20y1%3D%22354%22%20x2%3D%22256%22%20y2%3D%22376%22%20stroke%3D%22%2334D399%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%3Cline%20x1%3D%22214%22%20y1%3D%22376%22%20x2%3D%22298%22%20y2%3D%22376%22%20stroke%3D%22%2334D399%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%3Cline%20x1%3D%22230%22%20y1%3D%22392%22%20width%3D%2252%22%20x2%3D%22282%22%20y2%3D%22392%22%20stroke%3D%22%2334D399%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22/%3E%0A%3C/svg%3E">
   <style>
 /* ============================================================================
  * Estilos de la aplicación web educativa MTD/CIE CLM (TPIE - IES Justo Millán)
@@ -35,12 +41,18 @@
 
 * { box-sizing: border-box; }
 
+html, body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
 body {
   margin: 0;
   font-family: "Segoe UI", Calibri, system-ui, -apple-system, sans-serif;
   background: var(--bg);
   color: var(--text);
   line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
 }
 
 /* Top Academic Context Strip */
@@ -48,7 +60,7 @@ body {
   background: #0F2744;
   color: #E2E8F0;
   font-size: 0.78rem;
-  padding: 6px 18px;
+  padding: 6px max(18px, env(safe-area-inset-right)) 6px max(18px, env(safe-area-inset-left));
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -69,7 +81,7 @@ body {
 .app-header {
   background: linear-gradient(135deg, var(--navy), var(--clm-blue));
   color: #ffffff;
-  padding: 14px 20px;
+  padding: 14px max(20px, env(safe-area-inset-right)) 14px max(20px, env(safe-area-inset-left));
   box-shadow: var(--shadow);
 }
 
@@ -120,7 +132,7 @@ body {
 .container {
   max-width: 1320px;
   margin: 16px auto 40px;
-  padding: 0 16px;
+  padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
 }
 
 /* Buttons */
@@ -199,7 +211,7 @@ body {
 /* Mode Selector Screen */
 .mode-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 16px;
   margin-top: 12px;
 }
@@ -321,7 +333,7 @@ body {
 /* Forms & Grids */
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
   gap: 12px;
   margin-bottom: 12px;
 }
@@ -330,6 +342,11 @@ body {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
+}
+
+.field > div > * {
+  min-width: 0;
 }
 
 .field label {
@@ -359,13 +376,39 @@ input:focus, select:focus, textarea:focus {
 }
 
 /* Tables */
-.table-wrap { overflow-x: auto; margin: 10px 0; }
+.table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  max-width: 100%;
+  margin: 10px 0;
+  border-radius: 6px;
+}
+
+.table-scroll-hint {
+  display: none;
+  font-size: 0.74rem;
+  color: var(--muted);
+  margin: 2px 0 4px;
+}
 
 table.data-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.80rem;
 }
+table.data-table.table-medium { min-width: 640px; }
+table.data-table.table-wide { min-width: 860px; }
+table.data-table.table-circuits { min-width: 1060px; }
+table.data-table.table-sticky-first th:first-child,
+table.data-table.table-sticky-first td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  box-shadow: 2px 0 4px rgba(15, 23, 42, 0.08);
+}
+table.data-table.table-sticky-first th:first-child { background: var(--light-blue); }
+table.data-table.table-sticky-first td:first-child { background: #ffffff; }
 table.data-table th {
   background: var(--light-blue);
   color: var(--navy);
@@ -446,7 +489,7 @@ table.data-table tr.row-total td {
 /* Bathroom Volume Interactive Box */
 .bath-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
   gap: 10px;
   margin-top: 8px;
 }
@@ -461,6 +504,9 @@ table.data-table tr.row-total td {
 /* SVG Canvas */
 .svg-scroll {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  max-width: 100%;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: #ffffff;
@@ -475,7 +521,7 @@ table.data-table tr.row-total td {
 /* Audit Grid */
 .audit-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
   gap: 10px;
 }
 .audit-item {
@@ -560,6 +606,8 @@ table.data-table tr.row-total td {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
   border-bottom: 1px solid var(--light-blue);
   padding-bottom: 5px;
 }
@@ -571,6 +619,10 @@ table.data-table tr.row-total td {
   font-family: Consolas, "Courier New", monospace;
   font-size: 0.79rem;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  overflow-x: auto;
+  max-width: 100%;
   margin: 0;
 }
 
@@ -634,16 +686,127 @@ table.data-table tr.row-total td {
   gap: 8px;
 }
 
+.pwa-update-banner {
+  max-width: 1320px;
+  margin: 10px auto 0;
+  padding: 8px 14px;
+  background: #FEF3C7;
+  border: 1px solid #F59E0B;
+  color: #92400E;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .stepper { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .table-scroll-hint { display: block; }
+  .card { padding: 16px 15px; }
+}
+
 @media (max-width: 900px) {
-  .stepper { grid-template-columns: repeat(2, 1fr); }
   .scenario-pills { grid-template-columns: 1fr; }
+  .svg-scroll svg { max-width: none; min-width: 780px; height: auto; }
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+  .academic-strip {
+    padding: 6px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left));
+    font-size: 0.72rem;
+    gap: 4px;
+  }
+  .app-header {
+    padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left));
+  }
+  .header-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .brand h1 { font-size: 1.05rem; line-height: 1.3; }
+  .brand p { font-size: 0.79rem; }
+  .header-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .header-actions .score-pill,
+  .header-actions .save-badge {
+    grid-column: 1 / -1;
+    text-align: center;
+  }
+  .header-actions .btn {
+    justify-content: center;
+    min-height: 38px;
+    padding: 7px 8px;
+    font-size: 0.79rem;
+    width: 100%;
+  }
+  .container {
+    padding: 0 max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
+    margin: 10px auto 28px;
+  }
+  .card { padding: 13px 12px; }
+  .card-title { font-size: 0.98rem; }
+  .stepper-wrap { padding: 10px; }
+  .stepper {
+    display: flex;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 4px;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+  .step-item {
+    flex: 0 0 auto;
+    min-width: 118px;
+    scroll-snap-align: start;
+  }
+  .phase-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .phase-footer > div {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .phase-footer .btn {
+    width: 100%;
+    min-height: 40px;
+    justify-content: center;
+  }
+  .field > input,
+  .field > select,
+  .field > textarea,
+  .field > div > input,
+  .field > div > select {
+    font-size: 16px;
+  }
+  .modal-box { max-height: 92dvh; border-radius: 10px; }
+  .modal-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .modal-tab { flex: 0 0 auto; white-space: nowrap; }
+  .report-pre { font-size: 0.74rem; padding: 8px; }
+  .pwa-update-banner { margin: 8px 10px 0; }
 }
 
 /* Pie de página de licencia */
 .license-footer {
   max-width: 1320px;
   margin: 18px auto 24px;
-  padding: 12px 18px;
+  padding: 12px max(18px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
   border-top: 1px solid var(--border);
   color: #475569;
   font-size: 0.78rem;
@@ -656,7 +819,7 @@ table.data-table tr.row-total td {
 
 @media print {
   body { background: #ffffff; }
-  .no-print, .stepper-wrap, .app-header, .phase-footer, .modal-backdrop { display: none !important; }
+  .no-print, .stepper-wrap, .app-header, .phase-footer, .modal-backdrop, .pwa-update-banner, .table-scroll-hint { display: none !important; }
   .academic-strip { background: #ffffff; color: #334155; border-bottom: 1px solid #94A3B8; }
   .license-footer { background: #ffffff; color: #334155; border-top: 1px solid #94A3B8; margin: 14px 0 0; padding: 8px 0; page-break-inside: avoid; }
   .card { box-shadow: none; border: 1px solid #94A3B8; page-break-inside: avoid; }
@@ -675,7 +838,7 @@ table.data-table tr.row-total td {
   <header class="app-header">
     <div class="header-inner">
       <div class="brand">
-        <h1>Asistente Interactivo · MTD y CIE de Castilla-La Mancha (REBT) <span id="app-version-pill" class="version-pill">v0.1.0-alpha.3</span></h1>
+        <h1>Asistente Interactivo · MTD y CIE de Castilla-La Mancha (REBT) <span id="app-version-pill" class="version-pill">v0.1.0-alpha.4</span></h1>
         <p>Recorrido guiado paso a paso en 7 fases con verificación normativa y exportación para taller</p>
       </div>
       <div class="header-actions">
@@ -691,6 +854,11 @@ table.data-table tr.row-total td {
       </div>
     </div>
   </header>
+
+  <div id="pwa-update-banner" class="pwa-update-banner" style="display:none;" role="status" aria-live="polite">
+    <span>Nueva versión disponible en GitHub (tu progreso guardado se conserva).</span>
+    <button type="button" class="btn btn-sm btn-primary" id="btn-pwa-reload">Actualizar ahora</button>
+  </div>
 
   <main class="container">
     <!-- PANTALLA DE INICIO / SELECTOR DE MODO -->
@@ -770,7 +938,7 @@ table.data-table tr.row-total td {
   </main>
 
   <footer class="license-footer" role="contentinfo">
-    <p>Versión <strong id="footer-version">v0.1.0-alpha.3</strong> · Licencia CC BY-NC-SA 4.0 · Recurso educativo abierto sin ánimo de lucro publicado por fffg17educa. Se permite su uso, copia, adaptación y difusión con fines docentes o no comerciales, citando a fffg17educa y compartiendo cualquier obra derivada bajo esta misma licencia. Prohibido su uso comercial.</p>
+    <p>Versión <strong id="footer-version">v0.1.0-alpha.4</strong> · Licencia CC BY-NC-SA 4.0 · Recurso educativo abierto sin ánimo de lucro publicado por fffg17educa. Se permite su uso, copia, adaptación y difusión con fines docentes o no comerciales, citando a fffg17educa y compartiendo cualquier obra derivada bajo esta misma licencia. Prohibido su uso comercial.</p>
   </footer>
 
   <!-- MODAL CHULETA REBT Y GLOSARIO -->
@@ -1920,7 +2088,7 @@ window.UNIFILAR_BUILDER = (function () {
 (function () {
   "use strict";
 
-  const APP_VERSION = "v0.1.0-alpha.3";
+  const APP_VERSION = "v0.1.0-alpha.4";
   const STATE_SCHEMA_VERSION = 2;
   const STORAGE_KEY = "mtd_clm_tpie_app_v1";
   const DATA = window.REBT_DATA;
@@ -2545,10 +2713,12 @@ window.UNIFILAR_BUILDER = (function () {
     const b = document.getElementById("scenario-banner");
     const sc = state.scenario || {};
     b.innerHTML = `
-      <div>
-        <span class="code-chip">${esc(sc.code || "TALLER")}</span>
-        <strong>${esc(sc.title || "Práctica de taller")}</strong>
-        ${state.mode === "guided" ? `<button type="button" class="btn btn-sm" id="btn-reroll" style="float:right;">Nuevo supuesto similar</button>` : ""}
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div>
+          <span class="code-chip">${esc(sc.code || "TALLER")}</span>
+          <strong>${esc(sc.title || "Práctica de taller")}</strong>
+        </div>
+        ${state.mode === "guided" ? `<button type="button" class="btn btn-sm" id="btn-reroll">Nuevo supuesto similar</button>` : ""}
       </div>
       <div style="margin-top:4px;color:#334155;">${esc(sc.summary || "")}</div>
     `;
@@ -3037,7 +3207,7 @@ window.UNIFILAR_BUILDER = (function () {
       const sub = num(r.ud, 0) * num(r.pUnit, 0);
       return `<tr>
         <td><input type="text" data-rec="${i}" data-k="circuito" value="${esc(r.circuito)}" style="width:65px;text-align:center;"></td>
-        <td><input type="text" data-rec="${i}" data-k="desc" value="${esc(r.desc)}"></td>
+        <td><input type="text" data-rec="${i}" data-k="desc" value="${esc(r.desc)}" style="min-width:160px;"></td>
         <td><input type="number" min="1" data-rec="${i}" data-k="ud" value="${esc(r.ud)}" style="width:60px;text-align:center;"></td>
         <td><input type="number" min="1" data-rec="${i}" data-k="pUnit" value="${esc(r.pUnit)}" style="width:85px;text-align:right;"></td>
         <td style="text-align:right;font-weight:700;">${sub} W</td>
@@ -3058,8 +3228,9 @@ window.UNIFILAR_BUILDER = (function () {
           <em>(Nota legal MTD CLM: el sellado del CIE no autoriza la puesta en marcha de receptores sujetos a reglamentos propios, como RITE o máquinas).</em>
         </p>
 
+        <div class="table-scroll-hint">Desliza la tabla horizontalmente ↔</div>
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table table-medium">
             <thead>
               <tr>
                 <th>Circ.</th>
@@ -3371,8 +3542,9 @@ window.UNIFILAR_BUILDER = (function () {
         </div>` : ""}
 
         <h4 style="margin:12px 0 6px;color:#16365C;">4.2. Derivación Individual (D.I.) — Límite ΔU máx: ${maxCdtDI} %</h4>
+        <div class="table-scroll-hint">Desliza la tabla horizontalmente ↔</div>
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table table-wide">
             <thead>
               <tr>
                 <th>P cálc. (kW)</th>
@@ -3389,9 +3561,9 @@ window.UNIFILAR_BUILDER = (function () {
             </thead>
             <tbody>
               <tr>
-                <td><input type="number" step="0.01" id="di-p" value="${esc(e.diPotenciaKw || round2(potPrevW/1000))}"></td>
-                <td><input type="number" id="di-v" value="${esc(tensV)}"></td>
-                <td><input type="number" step="0.01" id="di-i" value="${esc(e.diIntensidad)}" placeholder="Ib (A)"></td>
+                <td><input type="number" step="0.01" id="di-p" value="${esc(e.diPotenciaKw || round2(potPrevW/1000))}" style="min-width:68px;"></td>
+                <td><input type="number" id="di-v" value="${esc(tensV)}" style="min-width:62px;"></td>
+                <td><input type="number" step="0.01" id="di-i" value="${esc(e.diIntensidad)}" placeholder="Ib (A)" style="min-width:68px;"></td>
                 <td>
                   <select id="di-s">
                     <option value="">--</option>
@@ -3413,7 +3585,7 @@ window.UNIFILAR_BUILDER = (function () {
                   </select>
                 </td>
                 <td>
-                  <select id="di-met">
+                  <select id="di-met" style="min-width:155px;">
                     <option value="">-- Elegir método --</option>
                     ${DATA.METODOS_BT20.map(m => `<option value="${m.id}" ${e.diMetodo === m.id ? "selected" : ""}>${esc(m.label)}</option>`).join("")}
                   </select>
@@ -3824,8 +3996,9 @@ window.UNIFILAR_BUILDER = (function () {
           </div>
         </div>` : ""}
 
+        <div class="table-scroll-hint">Desliza la tabla horizontalmente ↔ (la columna Cód. queda fija)</div>
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table table-circuits table-sticky-first">
             <thead>
               <tr>
                 <th>Cód.</th>
@@ -4121,8 +4294,9 @@ window.UNIFILAR_BUILDER = (function () {
         </div>
 
         <h4 style="margin:12px 0 6px;color:#16365C;">6.2. Diferenciales (máx. 5 circuitos/ID) y Protección Esquema TT (ITC-BT-24)</h4>
+        <div class="table-scroll-hint">Desliza la tabla horizontalmente ↔</div>
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table table-medium">
             <thead>
               <tr><th>ID</th><th>Calibre In (≥ IGA ${igaA} A)</th><th>Sensibilidad IΔn</th><th>Tipo</th><th>Circuitos asignados</th><th>Quitar</th></tr>
             </thead>
@@ -4166,6 +4340,7 @@ window.UNIFILAR_BUILDER = (function () {
         </div>
 
         <h4 style="margin:14px 0 6px;color:#16365C;">6.3. Esquema Unifilar generado dinámicamente (listo para pegar en Plantilla_MTD_CLM_Taller.docx)</h4>
+        <div class="table-scroll-hint">Desliza horizontalmente para recorrer el esquema unifilar ↔</div>
         <div class="svg-scroll" id="unifilar-container">${svgStr}</div>
         <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" class="btn btn-sm btn-primary" id="btn-dl-png">Descargar Esquema Unifilar (.PNG)</button>
@@ -4892,6 +5067,57 @@ window.UNIFILAR_BUILDER = (function () {
       reader.readAsText(file);
       e.target.value = "";
     });
+
+    registerServiceWorker();
+  }
+
+  function registerServiceWorker() {
+    if (!("serviceWorker" in navigator)) return;
+    const proto = window.location.protocol;
+    const host = window.location.hostname;
+    const isSecure = proto === "https:" || host === "localhost" || host === "127.0.0.1";
+    if (!isSecure) return;
+
+    const showUpdateBanner = (waitingWorker) => {
+      const banner = document.getElementById("pwa-update-banner");
+      const btn = document.getElementById("btn-pwa-reload");
+      if (!banner || !btn) return;
+      banner.style.display = "flex";
+      btn.onclick = () => {
+        if (waitingWorker) {
+          waitingWorker.postMessage({ type: "SKIP_WAITING" });
+        } else {
+          window.location.reload();
+        }
+      };
+    };
+
+    let refreshing = false;
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController || refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    });
+
+    navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" })
+      .then((reg) => {
+        if (reg.waiting && hadController) {
+          showUpdateBanner(reg.waiting);
+        }
+        reg.addEventListener("updatefound", () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener("statechange", () => {
+            if (nw.state === "installed" && navigator.serviceWorker.controller) {
+              showUpdateBanner(nw);
+            }
+          });
+        });
+      })
+      .catch(() => {
+        // Ignorar en entornos sin soporte de SW o acceso restringido
+      });
   }
 
   document.addEventListener("DOMContentLoaded", init);
