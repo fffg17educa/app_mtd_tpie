@@ -23,12 +23,12 @@ Este documento describe la arquitectura interna, las decisiones técnicas y los 
 ## 2. Mapa de módulos y responsabilidades
 
 ### 2.1. `index.html` y `styles.css`
-- **Separación docente vs. expediente técnico:** la franja superior `.academic-strip` y el pie de licencia `.license-footer` son elementos informativos externos al expediente técnico y no se mezclan con los campos exportables del CIE/MTD.
-- **Impresión (`@media print` en `styles.css`):** oculta controles de navegación (`.no-print`, `.stepper-wrap`, `.app-header`, `.phase-footer`, `.modal-backdrop`) y mantiene visibles `.academic-strip`, las tarjetas del informe final (`.report-block`) y el aviso legal `.license-footer`.
+- **Separación docente vs. expediente técnico:** el pie unificado `.license-footer` (que agrupa `.footer-academic`, versión y `.footer-license`) es un elemento informativo externo al expediente técnico y no se mezcla con los campos exportables del CIE/MTD.
+- **Impresión (`@media print` en `styles.css`):** oculta controles de navegación (`.no-print`, `.stepper-wrap`, `.app-header`, `.phase-footer`, `.modal-backdrop`, `.pwa-update-banner`, `.table-scroll-hint`) y mantiene visibles las tarjetas del informe final (`.report-block`) y el pie unificado `.license-footer`.
 - **Selectores clave vinculados a `app.js`:**
   - Pantallas: `#mode-screen`, `#workspace-screen`
   - Navegación/estado: `#stepper`, `#progress-bar-fill`, `#score-pill`, `#save-badge`, `#btn-home`
-  - Acciones globales: `#btn-open-chuleta`, `#btn-export-json`, `#input-import-json`, `#btn-start-guided`, `#btn-start-free`
+  - Acciones globales: `#btn-open-chuleta`, `#btn-export-json`, `#input-import-json`, `#btn-start-guided`, `#btn-start-free`, `#btn-theme-toggle`
   - Modal de consulta rápida: `#chuleta-modal`, `#chuleta-tabs`, `#chuleta-body`
 
 ### 2.2. `rebt_data.js` (`window.REBT_DATA`)
@@ -40,19 +40,20 @@ Contiene las tablas normativas del REBT (RD 842/2002) y el generador de supuesto
 
 ### 2.3. `unifilar.js` (`window.UNIFILAR_BUILDER`)
 Motor único compartido entre el previsualizador SVG, la exportación raster PNG y la exportación CAD DXF:
-- **Modelo geométrico único (`computeLayout(state)`):** calcula dimensiones del plano (`width = Math.max(920, totalCols * 166 + 126 + 60)`, `height = 590`), eje principal `cxMain`, rango horizontal de cada diferencial y posición de columnas de circuitos. Mantener todo el posicionamiento en `computeLayout` garantiza que SVG y DXF coincidan exactamente.
+- **Modelo geométrico único (`computeLayout(state)`):** calcula dimensiones del plano (`width = Math.max(960, totalCols * 176 + 134 + 64)`, `height = 640`), eje principal `cxMain`, cotas de embarrados/envolvente (`yDiffBus`, `yPiaBus`, `yPiaBot`, `yPeBus`, `cgmpBot`, `yCircInfo`, `yCircBox`), rango horizontal de cada diferencial y posición de columnas de circuitos. Mantener todo el posicionamiento en `computeLayout` garantiza que SVG y DXF coincidan exactamente.
 - **Simbología IEC 60617:**
   - `drawPoleTicks` / `dxfPoleTicks`: marcas oblicuas de polos (`2P` o `4P`).
-  - `drawBreakerIEC` / `dxfBreakerIEC`: contacto fijo superior con aspa `×`, cuchilla móvil recta desde pivote inferior, enlace mecánico horizontal discontinuo y eje independiente para disparador térmico (escalón rectangular) y magnético (arco semicircular).
-  - `drawDiffIEC` / `dxfDiffIEC`: toroide residual y bloque `IΔ` (en DXF como `Id`).
+  - `drawBreakerIEC` / `dxfBreakerIEC`: fiel al símbolo `3. MCB with Qualifiers`: contacto fijo superior con aspa `×`, cuchilla móvil recta desde pivote inferior, y disparadores térmico (escalón) + magnético (flecha rellena) adosados directamente de forma perpendicular a la cuchilla (sin eje auxiliar ni arco).
+  - `drawDiffIEC` / `dxfDiffIEC`: adaptación unifilar (`840.s_2`) con aspa `×` superior, cuchilla directa, toroide oval horizontal atravesado por la línea y bloque de disparo izquierdo con cruz `+`, trazo `I` y doble enlace discontinuo.
+  - `drawSpdIEC` / `dxfSpdIEC`: descargador de sobretensiones (BT-23) en derivación bajo el IGA fiel a `sobretesiones.png`: bornes circulares `○`, cuchilla desconectadora oblicua con disparador térmico + magnético adosado, cuerpo vertical, salida a tierra `PE` y cartela `SPD (BT-23)`.
 - **Exportación DXF (`renderDXF(state)` / `downloadDXF`):**
   - Versión **ASCII `AC1009` (AutoCAD R12)** con conversión de coordenadas `fy(y) = height - y` y saneado de caracteres (`toDxfAscii`, convirtiendo `Ø` a `%%c`).
-  - Secciones emitidas en orden estándar: `HEADER` (`$ACADVER`, `$LIMMIN/$LIMMAX`, `$EXTMIN/$EXTMAX`), `TABLES` (`LTYPE` `CONTINUOUS` y `DASHED`, `LAYER`, `STYLE` `STANDARD`), `BLOCKS` (sección vacía para compatibilidad estricta con AutoCAD), `ENTITIES` y `EOF`.
-  - Capas diferenciadas por color ACI: `0` (`7`), `MARCO` (`7`), `LINEAS` (`5`), `PROTECCIONES` (`1`), `TIERRA_PE` (`3`) y `TEXTOS` (`7`).
+  - Secciones emitidas en orden estándar: `HEADER` (`$ACADVER`, `$LTSCALE`, `$LIMMIN/$LIMMAX`, `$EXTMIN/$EXTMAX`), `TABLES` (`LTYPE` `CONTINUOUS`, `DASHED` y `DASHED_SM`, `LAYER`, `STYLE` `STANDARD`), `BLOCKS` (sección vacía para compatibilidad estricta con AutoCAD), `ENTITIES` y `EOF`.
+  - Capas diferenciadas por color ACI: `0` (`7`), `MARCO` (`7`), `LINEAS` (`150`), `PROTECCIONES` (`1`), `TIERRA_PE` (`92`) y `TEXTOS` (`7`), sin recuadros rojos alrededor de las etiquetas de protecciones.
 - **Exportación PNG (`downloadPNG`):** serializa el SVG en un `<canvas>` escalado `2x` sobre fondo blanco `#ffffff` sin dependencias externas.
 
 ### 2.4. `app.js` (Estado, validación y recorrido en 7 fases)
-- **Estado y persistencia:** el objeto `state` se guarda automáticamente en `localStorage` bajo la clave `mtd_clm_tpie_app_v1` (`saveState`, `loadSavedState`) y admite copia de seguridad portátil `.JSON` (`btn-export-json` / `input-import-json`).
+- **Estado y persistencia:** el objeto `state` se guarda automáticamente en `localStorage` bajo la clave `mtd_clm_tpie_app_v1` (`saveState`, `loadSavedState`) y admite copia de seguridad portátil `.JSON` (`btn-export-json` / `input-import-json`). La preferencia visual de tema (claro por defecto u oscuro sutil opcional) se almacena de forma independiente en `mtd_clm_tpie_theme_v1` (`readSavedTheme`, `applyTheme`) sin interferir en el esquema `.json` ni en la vista impresa/unifilar.
 - **Flujo progresivo:** cada fase (`renderPhase1`..`renderPhase7`) delega el resultado en `finalizeValidation(phase, errs, okMessages)`, que actualiza `state.validated[phase]`, desbloquea `state.maxUnlocked` y recalcula la puntuación (`computeScore`, hasta 700 pts con penalización de 10 pts por nivel de pista en `HINTS_BANK`, máx. 40 pts/fase).
 - **Auditoría e informe:** `computeCrossAudit()` evalúa en tiempo real 6 bloques cruzados (`A..F`), y `buildDocxReportTexts()` genera los textos estructurados para copiar en `Plantilla_CIE_CLM_Taller.docx` y `Plantilla_MTD_CLM_Taller.docx`, con respaldo síncrono `fallbackCopyText()` mediante `<textarea>` + `document.execCommand("copy")` para entornos `file://` restrictivos.
 
@@ -99,7 +100,7 @@ Si modificas validaciones, fórmulas o pantallas, conserva siempre estos invaria
 - Tras regenerar, verificar que no existen cadenas `</script` o `</style` residuales dentro del código inyectado y comprobar su apertura directa por `file://` sin errores de consola.
 
 ### 5.2. Estructura de `state`, versionado y compatibilidad retroactiva
-- **Identificador de versión y esquema:** `APP_VERSION` (`v0.1.0-alpha.4`) y `STATE_SCHEMA_VERSION` (`2`) quedan visibles en cabecera (`#app-version-pill`), pie/impresión (`#footer-version`), informe final (`7.3` + `buildDocxReportTexts()`) y archivos `.json` exportados (`appVersion`, `createdWithVersion`, `importedFromVersion`, `schemaVersion`, `exportedAt`).
+- **Identificador de versión y esquema:** `APP_VERSION` (`v0.1.0-alpha.5`) y `STATE_SCHEMA_VERSION` (`2`) quedan visibles en cabecera (`#app-version-pill`), pie/impresión (`#footer-version`), informe final (`7.3` + `buildDocxReportTexts()`) y archivos `.json` exportados (`appVersion`, `createdWithVersion`, `importedFromVersion`, `schemaVersion`, `exportedAt`).
 - **PWA con rutas relativas (`./`):** `manifest.webmanifest`, `sw.js` e `icons/` permiten instalar la app desde GitHub Pages (u otro servidor HTTPS en subruta) con `start_url: "./"` y `scope: "./"`. El Service Worker (`sw.js`) usa `CACHE_VERSION` sincronizada con `APP_VERSION`, estrategia *Network-First* para HTML/JS/CSS/manifiesto y notificación discreta `#pwa-update-banner` para aplicar nuevas versiones sin perder `localStorage`.
 - **Invariante de persistencia (`localStorage`):** mantener siempre `STORAGE_KEY = "mtd_clm_tpie_app_v1"` para conservar el progreso guardado del alumnado al actualizar de una versión `alpha` a otra.
 - **Migración al reanudar o importar `.json` (`migrateState()`):** tanto al pulsar *Continuar práctica guardada* como al importar un archivo `.json` (`#input-import-json`), `migrateState(raw)` fusiona los campos nuevos desde `createEmptyState()` conservando íntegramente todas las fases validadas, receptores, circuitos y valores heredados (sin bloquear archivos sin `appVersion` o de versiones previas), y aplica `ensureDifferentialIntegrity()` y `normalizeEnlaceDefaults()`.

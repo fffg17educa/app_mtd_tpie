@@ -40,6 +40,15 @@ window.UNIFILAR_BUILDER = (function () {
     return raw.length > 20 ? raw.slice(0, 19) + "…" : raw;
   }
 
+  function formatDxfCircuitLabel(c) {
+    const raw = String(c.nombre || "")
+      .replace(/^(?:C\d+(?:\.\d+)?|L\d+|G\d+)\s*·\s*/i, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!raw) return c.codigo || "";
+    return raw.length > 64 ? raw.slice(0, 61) + "..." : raw;
+  }
+
   // -------------------- MODELO GEOMÉTRICO UNIFICADO (SVG + DXF) --------------------
   function computeLayout(state) {
     const circuits = state.circuits || [];
@@ -54,15 +63,20 @@ window.UNIFILAR_BUILDER = (function () {
     });
 
     const totalCols = Math.max(1, circuits.length);
-    const colW = 166;
-    const leftReserve = 126;
-    const width = Math.max(920, totalCols * colW + leftReserve + 60);
-    const height = 590;
+    const colW = 176;
+    const leftReserve = 134;
+    const width = Math.max(960, totalCols * colW + leftReserve + 64);
+    const height = 640;
     const cxMain = Math.round((leftReserve + width - 30) / 2);
 
     const cgmpTop = 188;
-    const cgmpBot = 436;
-    const yDiffBus = cgmpTop + 68;
+    const yDiffBus = cgmpTop + 112;
+    const yPiaBus = yDiffBus + 82;
+    const yPiaBot = yPiaBus + 70;
+    const yPeBus = 472;
+    const cgmpBot = 492;
+    const yCircInfo = 502;
+    const yCircBox = 582;
 
     let cursorX = leftReserve + Math.round((width - leftReserve - 36 - totalCols * colW) / 2);
     if (cursorX < leftReserve) cursorX = leftReserve;
@@ -83,7 +97,8 @@ window.UNIFILAR_BUILDER = (function () {
 
     return {
       circuits, diffs, grouped, totalCols, colW, leftReserve, width, height, cxMain,
-      cgmpTop, cgmpBot, yDiffBus, diffRanges, busLeft, busRight
+      cgmpTop, yDiffBus, yPiaBus, yPiaBot, yPeBus, cgmpBot, yCircInfo, yCircBox,
+      diffRanges, busLeft, busRight
     };
   }
 
@@ -101,61 +116,114 @@ window.UNIFILAR_BUILDER = (function () {
   }
 
   function drawBreakerIEC(x, yTop, yBot, poles, color, isMain) {
-    // Interruptor automático magnetotérmico IEC 60617 limpio y bien separado:
-    // - Marcas de polos (2P / 4P)
-    // - Contacto fijo superior con aspa X y cuchilla móvil recta desde pivote inferior
-    // - Enlace mecánico discontinuo bien separado hacia eje vertical a la izquierda (x - 25)
-    //   con disparador térmico (escalón cuadrado) arriba y disparador magnético (arco izq.) abajo.
-    const yContact = yTop + 15;
-    const yPivot = yContact + 24;
+    // Interruptor automático magnetotérmico (estilo 3. MCB with Qualifiers):
+    // - Marcas de polos (2P / 4P), aspa X en contacto superior y cuchilla móvil desde pivote inferior
+    // - Cualificadores térmico (escalón) y magnético (flecha) adosados directamente a la cuchilla
+    const yContact = yTop + 18;
+    const yPivot = yContact + 26;
     const sw = isMain ? 2.2 : 1.8;
-    const yMid = (yContact + yPivot) / 2;
-    const bladeMidX = x - 5;
-    const sx = x - 25;
 
     let out = "";
     out += `<line x1="${x}" y1="${yTop}" x2="${x}" y2="${yContact}" stroke="${color}" stroke-width="${sw}"/>`;
-    out += drawPoleTicks(x, yTop + 6.5, poles, color);
+    out += drawPoleTicks(x, yTop + 8, poles, color);
     // Aspa X en contacto fijo superior
-    out += `<line x1="${x - 4}" y1="${yContact - 4}" x2="${x + 4}" y2="${yContact + 4}" stroke="${color}" stroke-width="1.6"/>`;
-    out += `<line x1="${x - 4}" y1="${yContact + 4}" x2="${x + 4}" y2="${yContact - 4}" stroke="${color}" stroke-width="1.6"/>`;
-    // Cuchilla móvil recta desde pivote inferior (x, yPivot) hacia arriba-izquierda (x - 10, yContact + 1)
-    out += `<line x1="${x}" y1="${yPivot}" x2="${x - 10}" y2="${yContact + 1}" stroke="${color}" stroke-width="${sw}"/>`;
-    out += `<circle cx="${x}" cy="${yPivot}" r="2" fill="${color}"/>`;
+    out += `<line x1="${x - 3.6}" y1="${yContact - 3.6}" x2="${x + 3.6}" y2="${yContact + 3.6}" stroke="${color}" stroke-width="1.5"/>`;
+    out += `<line x1="${x - 3.6}" y1="${yContact + 3.6}" x2="${x + 3.6}" y2="${yContact - 3.6}" stroke="${color}" stroke-width="1.5"/>`;
+    // Cuchilla móvil recta desde pivote inferior (x, yPivot) hacia arriba-izquierda (x - 9, yContact + 1)
+    out += `<line x1="${x}" y1="${yPivot}" x2="${x - 9}" y2="${yContact + 1}" stroke="${color}" stroke-width="${sw}"/>`;
+    out += `<circle cx="${x}" cy="${yPivot}" r="1.8" fill="${color}"/>`;
     out += `<line x1="${x}" y1="${yPivot}" x2="${x}" y2="${yBot}" stroke="${color}" stroke-width="${sw}"/>`;
-    // Enlace mecánico discontinuo bien separado (de x-5 a x-25)
-    out += `<line x1="${bladeMidX}" y1="${yMid}" x2="${sx}" y2="${yMid}" stroke="${color}" stroke-width="1.2" stroke-dasharray="3 2.5"/>`;
-    // Eje vertical del disparador: segmento térmico (escalón rectangular izq.) + separación + magnético (arco izq. sweep=0)
-    out += `<line x1="${sx}" y1="${yMid - 12}" x2="${sx}" y2="${yMid - 9}" stroke="${color}" stroke-width="1.4"/>`;
-    out += `<polyline points="${sx},${yMid - 9} ${sx - 7},${yMid - 9} ${sx - 7},${yMid - 2.5} ${sx},${yMid - 2.5}" fill="none" stroke="${color}" stroke-width="1.4" stroke-linejoin="miter"/>`;
-    out += `<line x1="${sx}" y1="${yMid - 2.5}" x2="${sx}" y2="${yMid + 2.5}" stroke="${color}" stroke-width="1.4"/>`;
-    out += `<path d="M ${sx} ${yMid + 2.5} A 4.8 4.8 0 0 0 ${sx} ${yMid + 11.5}" fill="none" stroke="${color}" stroke-width="1.4"/>`;
-    out += `<line x1="${sx}" y1="${yMid + 11.5}" x2="${sx}" y2="${yMid + 13.5}" stroke="${color}" stroke-width="1.4"/>`;
+    // Disparador térmico superior adosado perpendicularmente a la cuchilla
+    out += `<polyline points="${x - 5.9},${yContact + 9.5} ${x - 9.2},${yContact + 10.7} ${x - 10.7},${yContact + 6.5} ${x - 15.9},${yContact + 8.3} ${x - 14.4},${yContact + 12.6} ${x - 18.2},${yContact + 13.9}" fill="none" stroke="${color}" stroke-width="1.25" stroke-linejoin="miter"/>`;
+    // Disparador magnético inferior (flecha perpendicular a la cuchilla)
+    out += `<line x1="${x - 3.2}" y1="${yContact + 17.0}" x2="${x - 13.1}" y2="${yContact + 20.6}" stroke="${color}" stroke-width="1.25"/>`;
+    out += `<polygon points="${x - 17.8},${yContact + 22.2} ${x - 13.1},${yContact + 17.6} ${x - 11.2},${yContact + 22.9}" fill="${color}"/>`;
     return out;
   }
 
   function drawDiffIEC(x, yTop, yBot, poles, color) {
-    const yPivot = yTop + 12;
-    const yBladeEnd = yPivot + 20;
-    const yTorus = yBladeEnd + 11;
+    // Interruptor diferencial unifilar (adaptado de referencia 840.s_2):
+    // - Línea principal única con aspa X superior y cuchilla móvil directa
+    // - Toroide oval horizontal atravesado por la línea
+    // - Bloque de disparo a la izquierda con cruz interior + barra I y doble enlace discontinuo
+    const yContact = yTop + 18;
+    const yPivot = yContact + 25;
+    const yMid = (yContact + yPivot) / 2;
+    const yTorus = yPivot + 19;
+    const bx = x - 38;
+    const by = yMid - 8;
+
     let out = "";
-    out += `<line x1="${x}" y1="${yTop}" x2="${x}" y2="${yPivot}" stroke="${color}" stroke-width="2"/>`;
-    out += drawPoleTicks(x, yTop + 5, poles, color);
-    out += `<circle cx="${x}" cy="${yPivot}" r="2.2" fill="#ffffff" stroke="${color}" stroke-width="1.5"/>`;
-    out += `<line x1="${x}" y1="${yPivot}" x2="${x - 11}" y2="${yBladeEnd}" stroke="${color}" stroke-width="2"/>`;
-    out += `<line x1="${x}" y1="${yBladeEnd}" x2="${x}" y2="${yBot}" stroke="${color}" stroke-width="2"/>`;
-    out += `<ellipse cx="${x}" cy="${yTorus}" rx="10" ry="5.5" fill="none" stroke="${color}" stroke-width="1.6"/>`;
-    out += `<line x1="${x - 6}" y1="${yPivot + 10}" x2="${x - 21}" y2="${yPivot + 10}" stroke="${color}" stroke-width="1.2" stroke-dasharray="2.5 2"/>`;
-    out += `<line x1="${x - 21}" y1="${yPivot + 10}" x2="${x - 21}" y2="${yTorus}" stroke="${color}" stroke-width="1.2" stroke-dasharray="2.5 2"/>`;
-    out += `<line x1="${x - 10}" y1="${yTorus}" x2="${x - 21}" y2="${yTorus}" stroke="${color}" stroke-width="1.3"/>`;
-    out += `<rect x="${x - 36}" y="${yTorus - 8}" width="16" height="16" fill="#ECFEFF" stroke="${color}" stroke-width="1.2"/>`;
-    out += `<text x="${x - 28}" y="${yTorus + 3}" fill="${color}" font-size="8.5" font-weight="bold" text-anchor="middle">IΔ</text>`;
+    out += `<line x1="${x}" y1="${yTop}" x2="${x}" y2="${yContact}" stroke="${color}" stroke-width="2"/>`;
+    out += drawPoleTicks(x, yTop + 8, poles, color);
+    // Aspa X en contacto fijo superior
+    out += `<line x1="${x - 3.8}" y1="${yContact - 3.8}" x2="${x + 3.8}" y2="${yContact + 3.8}" stroke="${color}" stroke-width="1.5"/>`;
+    out += `<line x1="${x - 3.8}" y1="${yContact + 3.8}" x2="${x + 3.8}" y2="${yContact - 3.8}" stroke="${color}" stroke-width="1.5"/>`;
+    // Cuchilla directa desde pivote inferior
+    out += `<line x1="${x}" y1="${yPivot}" x2="${x - 9}" y2="${yContact + 1}" stroke="${color}" stroke-width="2"/>`;
+    out += `<circle cx="${x}" cy="${yPivot}" r="1.8" fill="${color}"/>`;
+    // Conductor continuo atravesando el toroide
+    out += `<line x1="${x}" y1="${yPivot}" x2="${x}" y2="${yBot}" stroke="${color}" stroke-width="2"/>`;
+    // Óvalo toroidal horizontal
+    out += `<ellipse cx="${x}" cy="${yTorus}" rx="14" ry="4.5" fill="none" stroke="${color}" stroke-width="1.5"/>`;
+    // Bloque de disparo con cruz (+) y trazo izquierdo (I)
+    out += `<rect x="${bx}" y="${by}" width="16" height="16" fill="#ECFEFF" stroke="${color}" stroke-width="1.2"/>`;
+    out += `<line x1="${bx}" y1="${yMid}" x2="${bx + 16}" y2="${yMid}" stroke="${color}" stroke-width="1.15"/>`;
+    out += `<line x1="${bx + 8}" y1="${by}" x2="${bx + 8}" y2="${by + 16}" stroke="${color}" stroke-width="1.15"/>`;
+    out += `<line x1="${bx - 5}" y1="${yMid - 5}" x2="${bx - 5}" y2="${yMid + 5}" stroke="${color}" stroke-width="1.35"/>`;
+    // Enlaces mecánico y de bobina toroidal en línea discontinua
+    out += `<line x1="${x - 4.5}" y1="${yMid}" x2="${bx + 16}" y2="${yMid}" stroke="${color}" stroke-width="1.15" stroke-dasharray="3 2"/>`;
+    out += `<polyline points="${bx + 8},${by + 16} ${bx + 8},${yTorus} ${x - 14},${yTorus}" fill="none" stroke="${color}" stroke-width="1.15" stroke-dasharray="3 2"/>`;
+    return out;
+  }
+
+  function drawSpdIEC(cxMain, cgmpTop, colors) {
+    // Protección contra sobretensiones (SPD / BT-23, fiel a referencia reglamentaria):
+    // - Derivación bajo el IGA, bornes circulares O + cuchilla oblicua con disparo térmico-magnético
+    // - Cuerpo vertical del descargador SPD, salida a tierra PE y cartela SPD (BT-23)
+    const yTap = cgmpTop + 98;
+    const xSpd = cxMain - 102;
+    const yB1 = 279;
+    const yB2 = 257;
+    const yBodyBot = 250;
+    const yBodyTop = 222;
+    const xPe = xSpd + 30;
+    const yGnd = 236;
+    const { navy, earthCol } = colors;
+
+    let out = "";
+    // Nodo de derivación y acometida al borne inferior
+    out += `<circle cx="${cxMain}" cy="${yTap}" r="2.4" fill="${navy}"/>`;
+    out += `<polyline points="${cxMain},${yTap} ${xSpd},${yTap} ${xSpd},281.3" fill="none" stroke="${navy}" stroke-width="1.6"/>`;
+    // Cuchilla desconectadora oblicua y bornes circulares O
+    out += `<line x1="${xSpd - 1.0}" y1="259.1" x2="${xSpd - 11.0}" y2="277.0" stroke="${navy}" stroke-width="1.5"/>`;
+    out += `<circle cx="${xSpd}" cy="${yB1}" r="2.3" fill="#ffffff" stroke="#B45309" stroke-width="1.3"/>`;
+    out += `<circle cx="${xSpd}" cy="${yB2}" r="2.3" fill="#ffffff" stroke="#B45309" stroke-width="1.3"/>`;
+    // Disparo térmico + magnético adosado directamente a la cuchilla
+    out += `<polyline points="${xSpd - 4.0},264.5 ${xSpd - 6.8},262.9 ${xSpd - 4.9},259.6 ${xSpd - 9.3},257.2 ${xSpd - 11.2},260.5 ${xSpd - 14.0},258.9" fill="none" stroke="#B45309" stroke-width="1.2" stroke-linejoin="miter"/>`;
+    out += `<line x1="${xSpd - 6.6}" y1="269.1" x2="${xSpd - 14.0}" y2="265.0" stroke="#B45309" stroke-width="1.2"/>`;
+    out += `<polygon points="${xSpd - 18.4},262.5 ${xSpd - 12.3},262.9 ${xSpd - 14.9},267.5" fill="#B45309"/>`;
+    // Tramo al cuerpo vertical del descargador SPD
+    out += `<line x1="${xSpd}" y1="254.7" x2="${xSpd}" y2="${yBodyBot}" stroke="${navy}" stroke-width="1.6"/>`;
+    out += `<rect x="${xSpd - 6.5}" y="${yBodyTop}" width="13" height="${yBodyBot - yBodyTop}" fill="#FFFBEB" stroke="#B45309" stroke-width="1.5"/>`;
+    // Derivación a tierra / PE
+    out += `<polyline points="${xSpd},${yBodyTop} ${xSpd},212 ${xPe},212 ${xPe},${yGnd}" fill="none" stroke="${earthCol}" stroke-width="1.6"/>`;
+    out += `<line x1="${xPe - 9}" y1="${yGnd}" x2="${xPe + 9}" y2="${yGnd}" stroke="${earthCol}" stroke-width="1.7"/>`;
+    out += `<line x1="${xPe - 6}" y1="${yGnd + 4}" x2="${xPe + 6}" y2="${yGnd + 4}" stroke="${earthCol}" stroke-width="1.6"/>`;
+    out += `<line x1="${xPe - 3}" y1="${yGnd + 8}" x2="${xPe + 3}" y2="${yGnd + 8}" stroke="${earthCol}" stroke-width="1.5"/>`;
+    out += `<text x="${xPe}" y="${yGnd + 19}" fill="${earthCol}" font-size="8" font-weight="bold" text-anchor="middle">PE</text>`;
+    // Cartela SPD (BT-23) con holgura respecto a los disparadores
+    out += `<rect x="${xSpd - 110}" y="238" width="78" height="24" fill="#FEF3C7" stroke="#B45309" stroke-width="1.3"/>`;
+    out += `<text x="${xSpd - 71}" y="253" fill="#92400E" font-size="9.5" font-weight="bold" text-anchor="middle">SPD (BT-23)</text>`;
     return out;
   }
 
   function renderSVG(state) {
     const L = computeLayout(state);
-    const { width, height, cxMain, cgmpTop, cgmpBot, yDiffBus, diffRanges, busLeft, busRight } = L;
+    const {
+      width, height, cxMain, cgmpTop, yDiffBus, yPiaBus, yPiaBot,
+      yPeBus, cgmpBot, yCircInfo, yCircBox, diffRanges, busLeft, busRight
+    } = L;
 
     const navy = "#16365C";
     const blue = "#1F4E79";
@@ -170,6 +238,8 @@ window.UNIFILAR_BUILDER = (function () {
     const diTubo = state.enlace.diTubo || "32";
     const igaA = state.admin.iga || "?";
     const pdcKa = state.cuadro.pdcKa || "4,5";
+    const ipEnv = String((state.cuadro && state.cuadro.ipEnvolvente) || "30").replace(/^IP\s*/i, "").trim() || "30";
+    const ikEnv = String((state.cuadro && state.cuadro.ikEnvolvente) || "07").replace(/^IK\s*/i, "").trim() || "07";
     const raVal = (state.ensayos && state.ensayos.ra) || state.cuadro.ra || "?";
     const peSec = state.cuadro.lineaPrincipalPe || "16";
     const tens = state.admin.tension || 230;
@@ -204,35 +274,28 @@ window.UNIFILAR_BUILDER = (function () {
 
     // Envolvente CGMP
     svg += `<rect x="24" y="${cgmpTop}" width="${width - 48}" height="${cgmpBot - cgmpTop}" fill="#FAFCFF" stroke="${blue}" stroke-width="1.5" stroke-dasharray="6 4"/>`;
-    svg += `<text x="36" y="${cgmpTop + 16}" fill="${blue}" font-size="10.5" font-weight="bold">CUADRO GENERAL DE MANDO Y PROTECCIÓN (IP30 / IK07)</text>`;
+    svg += `<text x="36" y="${cgmpTop + 16}" fill="${blue}" font-size="10.5" font-weight="bold">CUADRO GENERAL DE MANDO Y PROTECCIÓN (IP${esc(ipEnv)} / IK${esc(ikEnv)})</text>`;
 
-    // IGA (IEC 60617)
+    // IGA (estilo MCB con cualificadores)
     svg += drawBreakerIEC(cxMain, cgmpTop, yDiffBus, mainPoles, navy, true);
-    svg += `<rect x="${cxMain + 12}" y="${cgmpTop + 18}" width="118" height="28" fill="#EBF1F6" stroke="${navy}" stroke-width="1.3"/>`;
-    svg += `<text x="${cxMain + 71}" y="${cgmpTop + 36}" fill="${navy}" font-size="10.5" font-weight="bold" text-anchor="middle">IGA ${esc(igaA)} A (PdC ${esc(pdcKa)} kA)</text>`;
+    svg += `<rect x="${cxMain + 16}" y="${cgmpTop + 20}" width="132" height="28" fill="#EBF1F6" stroke="${navy}" stroke-width="1.3"/>`;
+    svg += `<text x="${cxMain + 82}" y="${cgmpTop + 38}" fill="${navy}" font-size="10.5" font-weight="bold" text-anchor="middle">IGA ${esc(igaA)} A (PdC ${esc(pdcKa)} kA)</text>`;
 
     if (state.cuadro.spd) {
-      svg += `<line x1="${cxMain}" y1="${cgmpTop + 58}" x2="${cxMain - 135}" y2="${cgmpTop + 58}" stroke="${muted}" stroke-width="1.5"/>`;
-      svg += `<rect x="${cxMain - 215}" y="${cgmpTop + 45}" width="80" height="24" fill="#FEF3C7" stroke="#B45309" stroke-width="1.4"/>`;
-      svg += `<text x="${cxMain - 175}" y="${cgmpTop + 61}" fill="#92400E" font-size="9.5" font-weight="bold" text-anchor="middle">SPD (BT-23)</text>`;
+      svg += drawSpdIEC(cxMain, cgmpTop, { navy, earthCol });
     }
 
     // Embarrado horizontal hacia diferenciales
     svg += `<line x1="${busLeft}" y1="${yDiffBus}" x2="${busRight}" y2="${yDiffBus}" stroke="${navy}" stroke-width="2.4"/>`;
-
-    const yDiffTop = yDiffBus + 6;
-    const yPiaBus = yDiffTop + 64;
-    const yPiaTop = yPiaBus + 8;
-    const yPiaBot = yPiaTop + 52;
 
     diffRanges.forEach((rg) => {
       const dx = rg.midX;
       const d = rg.diff;
       svg += drawDiffIEC(dx, yDiffBus, yPiaBus, mainPoles, navy);
 
-      svg += `<rect x="${dx + 14}" y="${yDiffTop + 10}" width="96" height="32" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.3"/>`;
-      svg += `<text x="${dx + 62}" y="${yDiffTop + 24}" fill="#155E75" font-size="9.5" font-weight="bold" text-anchor="middle">${esc(d.id || "ID")} · ${esc(d.inA)} A</text>`;
-      svg += `<text x="${dx + 62}" y="${yDiffTop + 37}" fill="#155E75" font-size="9" text-anchor="middle">${esc(d.sensMa)} mA · Tipo ${esc(d.tipo || "A")}</text>`;
+      svg += `<rect x="${dx + 18}" y="${yDiffBus + 20}" width="100" height="34" fill="#ECFEFF" stroke="#0E7490" stroke-width="1.3"/>`;
+      svg += `<text x="${dx + 68}" y="${yDiffBus + 34}" fill="#155E75" font-size="9.5" font-weight="bold" text-anchor="middle">${esc(d.id || "ID")} · ${esc(d.inA)} A</text>`;
+      svg += `<text x="${dx + 68}" y="${yDiffBus + 48}" fill="#155E75" font-size="9" text-anchor="middle">${esc(d.sensMa)} mA · Tipo ${esc(d.tipo || "A")}</text>`;
 
       if (rg.cList.length > 0) {
         const subLeft = Math.min(dx, rg.startX);
@@ -243,10 +306,10 @@ window.UNIFILAR_BUILDER = (function () {
           const px = rg.startX + j * L.colW;
           const cPoles = c.fases === "Trifásica" ? 4 : 2;
           svg += drawBreakerIEC(px, yPiaBus, yPiaBot, cPoles, navy, false);
-          svg += `<line x1="${px}" y1="${yPiaBot}" x2="${px}" y2="520" stroke="${navy}" stroke-width="1.8"/>`;
+          svg += `<line x1="${px}" y1="${yPiaBot}" x2="${px}" y2="${yCircBox}" stroke="${navy}" stroke-width="1.8"/>`;
 
-          svg += `<rect x="${px + 8}" y="${yPiaTop + 12}" width="54" height="22" fill="#ffffff" stroke="${navy}" stroke-width="1.2"/>`;
-          svg += `<text x="${px + 35}" y="${yPiaTop + 27}" fill="${navy}" font-size="9.5" font-weight="bold" text-anchor="middle">PIA ${esc(c.pia || "?")} A</text>`;
+          svg += `<rect x="${px + 12}" y="${yPiaBus + 20}" width="58" height="24" fill="#ffffff" stroke="${navy}" stroke-width="1.2"/>`;
+          svg += `<text x="${px + 41}" y="${yPiaBus + 35}" fill="${navy}" font-size="9.5" font-weight="bold" text-anchor="middle">PIA ${esc(c.pia || "?")} A</text>`;
 
           const sF = c.seccion || "?";
           const sPE = c.seccionPE || sF;
@@ -254,31 +317,31 @@ window.UNIFILAR_BUILDER = (function () {
           const mat = c.material || "Cu";
           const descOn = isDescarga(c);
           const pEff = descOn ? Math.round(Number(c.potenciaW || 0) * 1.8) : (c.potenciaW || "?");
-          svg += `<rect x="${px - 66}" y="444" width="132" height="66" fill="#ffffff"/>`;
-          svg += `<text x="${px}" y="458" fill="${dark}" font-size="9.5" font-weight="bold" text-anchor="middle">${esc(c.codigo || "C?")}${descOn ? " (×1,8)" : ""}</text>`;
-          svg += `<text x="${px}" y="472" fill="${muted}" font-size="8.8" text-anchor="middle">${esc(c.fases === "Trifásica" ? "3F+N+PE" : "2×" + sF + "+" + sPE)} mm² ${esc(mat)}</text>`;
-          svg += `<text x="${px}" y="486" fill="${muted}" font-size="8.5" text-anchor="middle">Tubo Ø${esc(tubo)} mm · ${esc(pEff)} W</text>`;
-          svg += `<text x="${px}" y="500" fill="${muted}" font-size="8.2" text-anchor="middle">Ib: ${esc(c.intensidad || "?")} A | ΔU: ${esc(c.cdtPct || "?")}%</text>`;
+          svg += `<rect x="${px - 70}" y="${yCircInfo}" width="140" height="70" fill="#ffffff"/>`;
+          svg += `<text x="${px}" y="${yCircInfo + 15}" fill="${dark}" font-size="9.5" font-weight="bold" text-anchor="middle">${esc(c.codigo || "C?")}${descOn ? " (×1,8)" : ""}</text>`;
+          svg += `<text x="${px}" y="${yCircInfo + 30}" fill="${muted}" font-size="8.8" text-anchor="middle">${esc(c.fases === "Trifásica" ? ("4×" + sF + "+" + sPE) : ("2×" + sF + "+" + sPE))} mm² ${esc(mat)}</text>`;
+          svg += `<text x="${px}" y="${yCircInfo + 45}" fill="${muted}" font-size="8.5" text-anchor="middle">Tubo Ø${esc(tubo)} mm · ${esc(pEff)} W</text>`;
+          svg += `<text x="${px}" y="${yCircInfo + 60}" fill="${muted}" font-size="8.2" text-anchor="middle">Ib: ${esc(c.intensidad || "?")} A | ΔU: ${esc(c.cdtPct || "?")}%</text>`;
 
           const shortName = formatShortCircuitLabel(c);
-          svg += `<rect x="${px - 65}" y="520" width="130" height="24" rx="4" fill="#EBF1F6" stroke="${blue}" stroke-width="1"/>`;
-          svg += `<text x="${px}" y="536" fill="${navy}" font-size="9" font-weight="bold" text-anchor="middle">${esc(shortName)}</text>`;
+          svg += `<rect x="${px - 69}" y="${yCircBox}" width="138" height="26" rx="4" fill="#EBF1F6" stroke="${blue}" stroke-width="1"/>`;
+          svg += `<text x="${px}" y="${yCircBox + 17}" fill="${navy}" font-size="9" font-weight="bold" text-anchor="middle">${esc(shortName)}</text>`;
         });
       }
     });
 
     // Barra PE y puesta a tierra (IEC 60617)
-    const ex = 62;
-    const ey = 418;
+    const ex = 64;
+    const ey = yPeBus;
     svg += `<line x1="${ex}" y1="${ey}" x2="${width - 48}" y2="${ey}" stroke="${earthCol}" stroke-width="1.5" stroke-dasharray="4 3"/>`;
     svg += `<rect x="30" y="${ey - 16}" width="72" height="14" fill="#FAFCFF"/>`;
     svg += `<text x="34" y="${ey - 6}" fill="${earthCol}" font-size="8.8" font-weight="bold">Barra PE</text>`;
-    svg += `<line x1="${ex}" y1="${ey}" x2="${ex}" y2="484" stroke="${earthCol}" stroke-width="2.2"/>`;
-    svg += `<line x1="${ex - 17}" y1="484" x2="${ex + 17}" y2="484" stroke="${earthCol}" stroke-width="2.4"/>`;
-    svg += `<line x1="${ex - 11}" y1="492" x2="${ex + 11}" y2="492" stroke="${earthCol}" stroke-width="2.2"/>`;
-    svg += `<line x1="${ex - 5}" y1="500" x2="${ex + 5}" y2="500" stroke="${earthCol}" stroke-width="2"/>`;
-    svg += `<text x="${ex}" y="518" fill="${earthCol}" font-size="9.5" font-weight="bold" text-anchor="middle">L.P. PE: ${esc(peSec)} mm² Cu</text>`;
-    svg += `<text x="${ex}" y="532" fill="${earthCol}" font-size="9" text-anchor="middle">RA = ${esc(raVal)} Ω</text>`;
+    svg += `<line x1="${ex}" y1="${ey}" x2="${ex}" y2="544" stroke="${earthCol}" stroke-width="2.2"/>`;
+    svg += `<line x1="${ex - 17}" y1="544" x2="${ex + 17}" y2="544" stroke="${earthCol}" stroke-width="2.4"/>`;
+    svg += `<line x1="${ex - 11}" y1="552" x2="${ex + 11}" y2="552" stroke="${earthCol}" stroke-width="2.2"/>`;
+    svg += `<line x1="${ex - 5}" y1="560" x2="${ex + 5}" y2="560" stroke="${earthCol}" stroke-width="2"/>`;
+    svg += `<text x="${ex}" y="580" fill="${earthCol}" font-size="9.5" font-weight="bold" text-anchor="middle">L.P. PE: ${esc(peSec)} mm² Cu</text>`;
+    svg += `<text x="${ex}" y="596" fill="${earthCol}" font-size="9" text-anchor="middle">RA = ${esc(raVal)} Ω</text>`;
 
     svg += `</svg>`;
     return svg;
@@ -287,7 +350,10 @@ window.UNIFILAR_BUILDER = (function () {
   // -------------------- EXPORTADOR DXF ASCII (AC1009 / AutoCAD R12) --------------------
   function renderDXF(state) {
     const L = computeLayout(state);
-    const { width, height, cxMain, cgmpTop, cgmpBot, yDiffBus, diffRanges, busLeft, busRight } = L;
+    const {
+      width, height, cxMain, cgmpTop, yDiffBus, yPiaBus, yPiaBot,
+      yPeBus, cgmpBot, yCircInfo, yCircBox, diffRanges, busLeft, busRight
+    } = L;
 
     const entities = [];
     const fy = (y) => (height - y).toFixed(2);
@@ -320,19 +386,8 @@ window.UNIFILAR_BUILDER = (function () {
       ].join("\r\n"));
     }
 
-    function addArc(layer, cx, cy, r, startDeg, endDeg) {
-      entities.push([
-        "0", "ARC",
-        "8", layer,
-        "10", fx(cx), "20", fy(cy), "30", "0.0",
-        "40", Number(r).toFixed(2),
-        "50", Number(startDeg).toFixed(2),
-        "51", Number(endDeg).toFixed(2)
-      ].join("\r\n"));
-    }
-
     function addEllipseApprox(layer, cx, cy, rx, ry) {
-      const segs = 16;
+      const segs = 24;
       for (let i = 0; i < segs; i++) {
         const a1 = (i / segs) * Math.PI * 2;
         const a2 = ((i + 1) / segs) * Math.PI * 2;
@@ -369,43 +424,94 @@ window.UNIFILAR_BUILDER = (function () {
     }
 
     function dxfBreakerIEC(x, yTop, yBot, poles) {
-      const yContact = yTop + 15;
-      const yPivot = yContact + 24;
-      const yMid = (yContact + yPivot) / 2;
-      const sx = x - 25;
+      const yContact = yTop + 18;
+      const yPivot = yContact + 26;
       addLine("LINEAS", x, yTop, x, yContact);
-      dxfPoleTicks(x, yTop + 6.5, poles);
-      addLine("PROTECCIONES", x - 4, yContact - 4, x + 4, yContact + 4);
-      addLine("PROTECCIONES", x - 4, yContact + 4, x + 4, yContact - 4);
-      addLine("PROTECCIONES", x, yPivot, x - 10, yContact + 1);
-      addCircle("PROTECCIONES", x, yPivot, 2);
+      dxfPoleTicks(x, yTop + 8, poles);
+      // Aspa X superior
+      addLine("PROTECCIONES", x - 3.6, yContact - 3.6, x + 3.6, yContact + 3.6);
+      addLine("PROTECCIONES", x - 3.6, yContact + 3.6, x + 3.6, yContact - 3.6);
+      // Cuchilla móvil recta desde pivote
+      addLine("PROTECCIONES", x, yPivot, x - 9, yContact + 1);
+      addCircle("PROTECCIONES", x, yPivot, 1.8);
       addLine("LINEAS", x, yPivot, x, yBot);
-      addLine("PROTECCIONES", x - 5, yMid, sx, yMid, "DASHED");
-      addLine("PROTECCIONES", sx, yMid - 12, sx, yMid - 9);
-      addLine("PROTECCIONES", sx, yMid - 9, sx - 7, yMid - 9);
-      addLine("PROTECCIONES", sx - 7, yMid - 9, sx - 7, yMid - 2.5);
-      addLine("PROTECCIONES", sx - 7, yMid - 2.5, sx, yMid - 2.5);
-      addLine("PROTECCIONES", sx, yMid - 2.5, sx, yMid + 2.5);
-      // Semicírculo izquierdo en coords DXF (+Y arriba): 90 deg a 270 deg
-      addArc("PROTECCIONES", sx, yMid + 7, 4.5, 90, 270);
-      addLine("PROTECCIONES", sx, yMid + 11.5, sx, yMid + 13.5);
+      // Disparador térmico superior adosado perpendicularmente a la cuchilla
+      addLine("PROTECCIONES", x - 5.9, yContact + 9.5, x - 9.2, yContact + 10.7);
+      addLine("PROTECCIONES", x - 9.2, yContact + 10.7, x - 10.7, yContact + 6.5);
+      addLine("PROTECCIONES", x - 10.7, yContact + 6.5, x - 15.9, yContact + 8.3);
+      addLine("PROTECCIONES", x - 15.9, yContact + 8.3, x - 14.4, yContact + 12.6);
+      addLine("PROTECCIONES", x - 14.4, yContact + 12.6, x - 18.2, yContact + 13.9);
+      // Disparador magnético inferior (flecha perpendicular a la cuchilla)
+      addLine("PROTECCIONES", x - 3.2, yContact + 17.0, x - 13.1, yContact + 20.6);
+      addLine("PROTECCIONES", x - 17.8, yContact + 22.2, x - 13.1, yContact + 17.6);
+      addLine("PROTECCIONES", x - 13.1, yContact + 17.6, x - 11.2, yContact + 22.9);
+      addLine("PROTECCIONES", x - 11.2, yContact + 22.9, x - 17.8, yContact + 22.2);
+      addLine("PROTECCIONES", x - 17.8, yContact + 22.2, x - 12.15, yContact + 20.25);
+      addLine("PROTECCIONES", x - 17.8, yContact + 22.2, x - 12.47, yContact + 19.37);
+      addLine("PROTECCIONES", x - 17.8, yContact + 22.2, x - 11.83, yContact + 21.13);
     }
 
     function dxfDiffIEC(x, yTop, yBot, poles) {
-      const yPivot = yTop + 12;
-      const yBladeEnd = yPivot + 20;
-      const yTorus = yBladeEnd + 11;
-      addLine("LINEAS", x, yTop, x, yPivot);
-      dxfPoleTicks(x, yTop + 5, poles);
-      addCircle("PROTECCIONES", x, yPivot, 2.2);
-      addLine("PROTECCIONES", x, yPivot, x - 11, yBladeEnd);
-      addLine("LINEAS", x, yBladeEnd, x, yBot);
-      addEllipseApprox("PROTECCIONES", x, yTorus, 10, 5.5);
-      addLine("PROTECCIONES", x - 6, yPivot + 10, x - 21, yPivot + 10, "DASHED");
-      addLine("PROTECCIONES", x - 21, yPivot + 10, x - 21, yTorus, "DASHED");
-      addLine("PROTECCIONES", x - 10, yTorus, x - 21, yTorus);
-      addRect("PROTECCIONES", x - 36, yTorus - 8, 16, 16);
-      addText("TEXTOS", "Id", x - 28, yTorus + 3, 7, 1);
+      const yContact = yTop + 18;
+      const yPivot = yContact + 25;
+      const yMid = (yContact + yPivot) / 2;
+      const yTorus = yPivot + 19;
+      const bx = x - 38;
+      const by = yMid - 8;
+      addLine("LINEAS", x, yTop, x, yContact);
+      dxfPoleTicks(x, yTop + 8, poles);
+      addLine("PROTECCIONES", x - 3.8, yContact - 3.8, x + 3.8, yContact + 3.8);
+      addLine("PROTECCIONES", x - 3.8, yContact + 3.8, x + 3.8, yContact - 3.8);
+      addLine("PROTECCIONES", x, yPivot, x - 9, yContact + 1);
+      addCircle("PROTECCIONES", x, yPivot, 1.8);
+      addLine("LINEAS", x, yPivot, x, yBot);
+      addEllipseApprox("PROTECCIONES", x, yTorus, 14, 4.5);
+      addRect("PROTECCIONES", bx, by, 16, 16);
+      addLine("PROTECCIONES", bx, yMid, bx + 16, yMid);
+      addLine("PROTECCIONES", bx + 8, by, bx + 8, by + 16);
+      addLine("PROTECCIONES", bx - 5, yMid - 5, bx - 5, yMid + 5);
+      addLine("PROTECCIONES", x - 4.5, yMid, bx + 16, yMid, "DASHED_SM");
+      addLine("PROTECCIONES", bx + 8, by + 16, bx + 8, yTorus, "DASHED_SM");
+      addLine("PROTECCIONES", bx + 8, yTorus, x - 14, yTorus, "DASHED_SM");
+    }
+
+    function dxfSpdIEC(mainX, topCgmp) {
+      const yTap = topCgmp + 98;
+      const xSpd = mainX - 102;
+      const yB1 = 279;
+      const yB2 = 257;
+      const yBodyBot = 250;
+      const yBodyTop = 222;
+      const xPe = xSpd + 30;
+      const yGnd = 236;
+      addCircle("LINEAS", mainX, yTap, 2.2);
+      addLine("LINEAS", mainX, yTap, xSpd, yTap);
+      addLine("LINEAS", xSpd, yTap, xSpd, 281.3);
+      addLine("PROTECCIONES", xSpd - 1.0, 259.1, xSpd - 11.0, 277.0);
+      addCircle("PROTECCIONES", xSpd, yB1, 2.3);
+      addCircle("PROTECCIONES", xSpd, yB2, 2.3);
+      addLine("PROTECCIONES", xSpd - 4.0, 264.5, xSpd - 6.8, 262.9);
+      addLine("PROTECCIONES", xSpd - 6.8, 262.9, xSpd - 4.9, 259.6);
+      addLine("PROTECCIONES", xSpd - 4.9, 259.6, xSpd - 9.3, 257.2);
+      addLine("PROTECCIONES", xSpd - 9.3, 257.2, xSpd - 11.2, 260.5);
+      addLine("PROTECCIONES", xSpd - 11.2, 260.5, xSpd - 14.0, 258.9);
+      addLine("PROTECCIONES", xSpd - 6.6, 269.1, xSpd - 14.0, 265.0);
+      addLine("PROTECCIONES", xSpd - 18.4, 262.5, xSpd - 12.3, 262.9);
+      addLine("PROTECCIONES", xSpd - 12.3, 262.9, xSpd - 14.9, 267.5);
+      addLine("PROTECCIONES", xSpd - 14.9, 267.5, xSpd - 18.4, 262.5);
+      addLine("PROTECCIONES", xSpd - 18.4, 262.5, xSpd - 13.6, 265.2);
+      addLine("PROTECCIONES", xSpd - 18.4, 262.5, xSpd - 13.17, 264.43);
+      addLine("PROTECCIONES", xSpd - 18.4, 262.5, xSpd - 14.03, 265.97);
+      addLine("LINEAS", xSpd, 254.7, xSpd, yBodyBot);
+      addRect("PROTECCIONES", xSpd - 6.5, yBodyTop, 13, yBodyBot - yBodyTop);
+      addLine("TIERRA_PE", xSpd, yBodyTop, xSpd, 212);
+      addLine("TIERRA_PE", xSpd, 212, xPe, 212);
+      addLine("TIERRA_PE", xPe, 212, xPe, yGnd);
+      addLine("TIERRA_PE", xPe - 9, yGnd, xPe + 9, yGnd);
+      addLine("TIERRA_PE", xPe - 6, yGnd + 4, xPe + 6, yGnd + 4);
+      addLine("TIERRA_PE", xPe - 3, yGnd + 8, xPe + 3, yGnd + 8);
+      addText("TIERRA_PE", "PE", xPe, yGnd + 19, 6.8, 1);
+      addText("TEXTOS", "SPD (BT-23)", xSpd - 28, 252, 8.0, 2);
     }
 
     const diSec = state.enlace.diSeccion || "?";
@@ -415,6 +521,8 @@ window.UNIFILAR_BUILDER = (function () {
     const diTubo = state.enlace.diTubo || "32";
     const igaA = state.admin.iga || "?";
     const pdcKa = state.cuadro.pdcKa || "4,5";
+    const ipEnv = String((state.cuadro && state.cuadro.ipEnvolvente) || "30").replace(/^IP\s*/i, "").trim() || "30";
+    const ikEnv = String((state.cuadro && state.cuadro.ikEnvolvente) || "07").replace(/^IK\s*/i, "").trim() || "07";
     const raVal = (state.ensayos && state.ensayos.ra) || state.cuadro.ra || "?";
     const peSec = state.cuadro.lineaPrincipalPe || "16";
     const tens = state.admin.tension || 230;
@@ -449,34 +557,25 @@ window.UNIFILAR_BUILDER = (function () {
 
     // Envolvente CGMP
     addRect("MARCO", 24, cgmpTop, width - 48, cgmpBot - cgmpTop, "DASHED");
-    addText("TEXTOS", "CUADRO GENERAL DE MANDO Y PROTECCION (IP30 / IK07)", 36, cgmpTop + 16, 8.5, 0);
+    addText("TEXTOS", `CUADRO GENERAL DE MANDO Y PROTECCION (IP${ipEnv} / IK${ikEnv})`, 36, cgmpTop + 16, 8.5, 0);
 
     // IGA
     dxfBreakerIEC(cxMain, cgmpTop, yDiffBus, mainPoles);
-    addRect("PROTECCIONES", cxMain + 12, cgmpTop + 18, 118, 28);
-    addText("TEXTOS", `IGA ${igaA} A (PdC ${pdcKa} kA)`, cxMain + 71, cgmpTop + 36, 8.5, 1);
+    addText("TEXTOS", `IGA ${igaA} A (PdC ${pdcKa} kA)`, cxMain + 16, cgmpTop + 35, 8.5, 0);
 
     if (state.cuadro.spd) {
-      addLine("LINEAS", cxMain, cgmpTop + 58, cxMain - 135, cgmpTop + 58);
-      addRect("PROTECCIONES", cxMain - 215, cgmpTop + 45, 80, 24);
-      addText("TEXTOS", "SPD (BT-23)", cxMain - 175, cgmpTop + 61, 8, 1);
+      dxfSpdIEC(cxMain, cgmpTop);
     }
 
     // Embarrado horizontal diferenciales
     addLine("LINEAS", busLeft, yDiffBus, busRight, yDiffBus);
 
-    const yDiffTop = yDiffBus + 6;
-    const yPiaBus = yDiffTop + 64;
-    const yPiaTop = yPiaBus + 8;
-    const yPiaBot = yPiaTop + 52;
-
     diffRanges.forEach((rg) => {
       const dx = rg.midX;
       const d = rg.diff;
       dxfDiffIEC(dx, yDiffBus, yPiaBus, mainPoles);
-      addRect("PROTECCIONES", dx + 14, yDiffTop + 10, 96, 32);
-      addText("TEXTOS", `${d.id || "ID"} - ${d.inA} A`, dx + 62, yDiffTop + 24, 8, 1);
-      addText("TEXTOS", `${d.sensMa} mA - Tipo ${d.tipo || "A"}`, dx + 62, yDiffTop + 37, 7.5, 1);
+      addText("TEXTOS", `${d.id || "ID"} - ${d.inA} A`, dx + 18, yDiffBus + 33, 8.2, 0);
+      addText("TEXTOS", `${d.sensMa} mA - Tipo ${d.tipo || "A"}`, dx + 18, yDiffBus + 46, 7.4, 0);
 
       if (rg.cList.length > 0) {
         const subLeft = Math.min(dx, rg.startX);
@@ -487,11 +586,10 @@ window.UNIFILAR_BUILDER = (function () {
           const px = rg.startX + j * L.colW;
           const cPoles = c.fases === "Trifásica" ? 4 : 2;
           dxfBreakerIEC(px, yPiaBus, yPiaBot, cPoles);
-          addLine("LINEAS", px, yPiaBot, px, 444);
-          addLine("LINEAS", px, 510, px, 520);
+          addLine("LINEAS", px, yPiaBot, px, yCircInfo);
+          addLine("LINEAS", px, yCircInfo + 70, px, yCircBox);
 
-          addRect("PROTECCIONES", px + 8, yPiaTop + 12, 54, 22);
-          addText("TEXTOS", `PIA ${c.pia || "?"} A`, px + 35, yPiaTop + 26, 7.8, 1);
+          addText("TEXTOS", `PIA ${c.pia || "?"} A`, px + 12, yPiaBus + 35, 7.8, 0);
 
           const sF = c.seccion || "?";
           const sPE = c.seccionPE || sF;
@@ -500,37 +598,61 @@ window.UNIFILAR_BUILDER = (function () {
           const descOn = isDescarga(c);
           const pEff = descOn ? Math.round(Number(c.potenciaW || 0) * 1.8) : (c.potenciaW || "?");
 
-          addText("TEXTOS", `${c.codigo || "C?"}${descOn ? " (x1,8)" : ""}`, px, 458, 8, 1);
-          addText("TEXTOS", `${c.fases === "Trifásica" ? "3F+N+PE" : "2x" + sF + "+" + sPE} mm2 ${mat}`, px, 472, 7.2, 1);
-          addText("TEXTOS", `Tubo Ø${tubo} mm - ${pEff} W`, px, 486, 7, 1);
-          addText("TEXTOS", `Ib: ${c.intensidad || "?"} A | dU: ${c.cdtPct || "?"}%`, px, 500, 6.8, 1);
+          addText("TEXTOS", `${c.codigo || "C?"}${descOn ? " (x1,8)" : ""}`, px, yCircInfo + 15, 8, 1);
+          addText("TEXTOS", `${c.fases === "Trifásica" ? ("4x" + sF + "+" + sPE) : ("2x" + sF + "+" + sPE)} mm2 ${mat}`, px, yCircInfo + 30, 7.2, 1);
+          addText("TEXTOS", `Tubo Ø${tubo} mm - ${pEff} W`, px, yCircInfo + 45, 7, 1);
+          addText("TEXTOS", `Ib: ${c.intensidad || "?"} A | dU: ${c.cdtPct || "?"}%`, px, yCircInfo + 60, 6.8, 1);
 
-          const shortName = formatShortCircuitLabel(c);
-          addRect("MARCO", px - 65, 520, 130, 24);
-          addText("TEXTOS", shortName, px, 536, 7.5, 1);
+          const dxfName = formatDxfCircuitLabel(c);
+          addRect("MARCO", px - 77, yCircBox, 154, 26);
+          if (dxfName.length <= 22) {
+            addText("TEXTOS", dxfName, px, yCircBox + 17, 7.2, 1);
+          } else if (dxfName.length <= 28) {
+            addText("TEXTOS", dxfName, px, yCircBox + 17, 6.2, 1);
+          } else if (dxfName.length <= 34) {
+            addText("TEXTOS", dxfName, px, yCircBox + 16.5, 5.5, 1);
+          } else {
+            const words = dxfName.split(" ");
+            let line1 = "";
+            let line2 = "";
+            const mid = Math.ceil(dxfName.length / 2);
+            words.forEach((w) => {
+              if (!line1 || (!line2 && (line1.length + 1 + w.length) <= mid + 3)) {
+                line1 = line1 ? `${line1} ${w}` : w;
+              } else {
+                line2 = line2 ? `${line2} ${w}` : w;
+              }
+            });
+            if (line2) {
+              addText("TEXTOS", line1, px, yCircBox + 10.5, 5.5, 1);
+              addText("TEXTOS", line2, px, yCircBox + 20.5, 5.5, 1);
+            } else {
+              addText("TEXTOS", dxfName, px, yCircBox + 16.5, 5.0, 1);
+            }
+          }
         });
       }
     });
 
     // Barra PE y puesta a tierra (TIERRA_PE)
-    const ex = 62;
-    const ey = 418;
+    const ex = 64;
+    const ey = yPeBus;
     addLine("TIERRA_PE", ex, ey, width - 48, ey, "DASHED");
     addText("TIERRA_PE", "Barra PE", 34, ey - 6, 7.2, 0);
-    addLine("TIERRA_PE", ex, ey, ex, 484);
-    addLine("TIERRA_PE", ex - 17, 484, ex + 17, 484);
-    addLine("TIERRA_PE", ex - 11, 492, ex + 11, 492);
-    addLine("TIERRA_PE", ex - 5, 500, ex + 5, 500);
-    addText("TIERRA_PE", `L.P. PE: ${peSec} mm2 Cu`, ex, 518, 7.5, 1);
-    addText("TIERRA_PE", `RA = ${raVal} Ohm`, ex, 532, 7.2, 1);
+    addLine("TIERRA_PE", ex, ey, ex, 544);
+    addLine("TIERRA_PE", ex - 17, 544, ex + 17, 544);
+    addLine("TIERRA_PE", ex - 11, 552, ex + 11, 552);
+    addLine("TIERRA_PE", ex - 5, 560, ex + 5, 560);
+    addText("TIERRA_PE", `L.P. PE: ${peSec} mm2 Cu`, ex, 580, 6.5, 1);
+    addText("TIERRA_PE", `RA = ${raVal} Ohm`, ex, 596, 6.5, 1);
 
     // Ensamblar archivo DXF ASCII (AC1009 / R12)
     const layers = [
       { name: "0", color: 7, ltype: "CONTINUOUS" },
       { name: "MARCO", color: 7, ltype: "CONTINUOUS" },
-      { name: "LINEAS", color: 5, ltype: "CONTINUOUS" },
+      { name: "LINEAS", color: 150, ltype: "CONTINUOUS" },
       { name: "PROTECCIONES", color: 1, ltype: "CONTINUOUS" },
-      { name: "TIERRA_PE", color: 3, ltype: "CONTINUOUS" },
+      { name: "TIERRA_PE", color: 92, ltype: "CONTINUOUS" },
       { name: "TEXTOS", color: 7, ltype: "CONTINUOUS" }
     ];
 
@@ -538,6 +660,7 @@ window.UNIFILAR_BUILDER = (function () {
       "0", "SECTION",
       "2", "HEADER",
       "9", "$ACADVER", "1", "AC1009",
+      "9", "$LTSCALE", "40", "1.0",
       "9", "$LIMMIN", "10", "0.0", "20", "0.0",
       "9", "$LIMMAX", "10", fx(width), "20", fx(height),
       "9", "$EXTMIN", "10", "0.0", "20", "0.0", "30", "0.0",
@@ -546,9 +669,10 @@ window.UNIFILAR_BUILDER = (function () {
     ].join("\r\n");
 
     const ltypeTable = [
-      "0", "TABLE", "2", "LTYPE", "70", "2",
+      "0", "TABLE", "2", "LTYPE", "70", "3",
       "0", "LTYPE", "2", "CONTINUOUS", "70", "0", "3", "Solid line", "72", "65", "73", "0", "40", "0.0",
-      "0", "LTYPE", "2", "DASHED", "70", "0", "3", "Dashed line", "72", "65", "73", "2", "40", "8.0", "49", "5.0", "49", "-3.0",
+      "0", "LTYPE", "2", "DASHED", "70", "0", "3", "Dashed line", "72", "65", "73", "2", "40", "10.0", "49", "6.0", "49", "-4.0",
+      "0", "LTYPE", "2", "DASHED_SM", "70", "0", "3", "Small dashed line", "72", "65", "73", "2", "40", "4.0", "49", "2.2", "49", "-1.8",
       "0", "ENDTAB"
     ].join("\r\n");
 
@@ -624,7 +748,7 @@ window.UNIFILAR_BUILDER = (function () {
     const doc = parser.parseFromString(svgString, "image/svg+xml");
     const svgEl = doc.documentElement;
     const w = parseInt(svgEl.getAttribute("width") || "960", 10);
-    const h = parseInt(svgEl.getAttribute("height") || "590", 10);
+    const h = parseInt(svgEl.getAttribute("height") || "640", 10);
     const scale = 2;
     const canvas = document.createElement("canvas");
     canvas.width = w * scale;

@@ -7,9 +7,10 @@
 (function () {
   "use strict";
 
-  const APP_VERSION = "v0.1.0-alpha.4";
+  const APP_VERSION = "v0.1.0-alpha.5";
   const STATE_SCHEMA_VERSION = 2;
   const STORAGE_KEY = "mtd_clm_tpie_app_v1";
+  const THEME_STORAGE_KEY = "mtd_clm_tpie_theme_v1";
   const DATA = window.REBT_DATA;
   const UNIFILAR = window.UNIFILAR_BUILDER;
 
@@ -313,6 +314,18 @@
       delete state.feedback[7];
     }
     return hadState;
+  }
+
+  function invalidateDownstreamPhases(fromPhase) {
+    let anyChanged = false;
+    for (let p = fromPhase + 1; p <= 7; p++) {
+      if (state.validated[p] || state.feedback[p]) {
+        state.validated[p] = false;
+        delete state.feedback[p];
+        anyChanged = true;
+      }
+    }
+    return anyChanged;
   }
 
   function getIadm(seccion, material, aislamiento, fases) {
@@ -639,7 +652,7 @@
         </div>
         ${state.mode === "guided" ? `<button type="button" class="btn btn-sm" id="btn-reroll">Nuevo supuesto similar</button>` : ""}
       </div>
-      <div style="margin-top:4px;color:#334155;">${esc(sc.summary || "")}</div>
+      <div style="margin-top:4px;color:var(--text-secondary);">${esc(sc.summary || "")}</div>
     `;
     const reroll = document.getElementById("btn-reroll");
     if (reroll) {
@@ -707,7 +720,7 @@
         <button type="button" class="btn btn-hint btn-sm" id="btn-ask-hint">
           ${lvl < 3 ? `Pedir Pista (Nivel ${lvl + 1} de 3)` : "Ver Pistas (3/3)"}
         </button>
-        <span style="font-size:0.75rem;color:#64748B;margin-left:8px;">Pistas usadas en esta fase: ${state.hintsUsed[phase] || 0}/3</span>
+        <span style="font-size:0.75rem;color:var(--muted);margin-left:8px;">Pistas usadas en esta fase: ${state.hintsUsed[phase] || 0}/3</span>
         ${body}
       </div>
     `;
@@ -795,9 +808,9 @@
       <div class="card">
         <div class="card-title">
           <span>Fase 1 · Encuadre reglamentario (ITC-BT-04 / ITC-BT-05)</span>
-          <span style="font-size:0.78rem;color:#64748B;">Equivale al Bloque 05 del CIE</span>
+          <span style="font-size:0.78rem;color:var(--muted);">Equivale al Bloque 05 del CIE</span>
         </div>
-        <p style="font-size:0.87rem;color:#334155;">
+        <p style="font-size:0.87rem;color:var(--text-secondary);">
           Antes de empezar a calcular, comprueba si la instalación puede tramitarse mediante <strong>Memoria Técnica de Diseño (MTD)</strong>
           o si exige <strong>Proyecto Técnico</strong> e <strong>Inspección Inicial por OCA</strong>.
         </p>
@@ -833,8 +846,8 @@
           </div>` : ""}
         </div>
 
-        <div class="card" style="background:#F8FAFC;padding:12px 14px;margin-top:8px;">
-          <strong style="color:#16365C;font-size:0.86rem;">Mini-verificación de límites ITC-BT-04 / ITC-BT-05</strong>
+        <div class="card" style="background:var(--surface-sub);padding:12px 14px;margin-top:8px;">
+          <strong style="color:var(--navy);font-size:0.86rem;">Mini-verificación de límites ITC-BT-04 / ITC-BT-05</strong>
           <div class="form-grid" style="margin-top:8px;">
             <div class="field">
               <label>1) ¿Hasta qué potencia máxima admite MTD una vivienda unifamiliar?</label>
@@ -916,14 +929,14 @@
       <div class="card">
         <div class="card-title">
           <span>Fase 2 · Datos del expediente CLM y Previsión de Cargas (ITC-BT-10)</span>
-          <span style="font-size:0.78rem;color:#64748B;">Bloques 01–03 CIE y Portada MTD (pág. 1)</span>
+          <span style="font-size:0.78rem;color:var(--muted);">Bloques 01–03 CIE y Portada MTD (pág. 1)</span>
         </div>
 
         <div class="alert alert-info">
           <strong>Recuerda la diferencia clave en Castilla-La Mancha:</strong> la <strong>Potencia Prevista</strong> (portada MTD) es la capacidad máxima fijada por el calibre del <strong>IGA</strong> según ITC-BT-10; la <strong>Potencia Instalada</strong> (Bloque 03 CIE) es la suma real de los receptores que calcularás en la Fase 3.
         </div>
 
-        <h4 style="margin:10px 0 6px;color:#16365C;">2.1. Datos administrativos y de emplazamiento (CIE / MTD)</h4>
+        <h4 style="margin:10px 0 6px;color:var(--navy);">2.1. Datos administrativos y de emplazamiento (CIE / MTD)</h4>
         <div class="form-grid">
           <div class="field">
             <label>Titular ficticio (uso académico):</label>
@@ -971,7 +984,7 @@
           </div>
         </div>
 
-        <h4 style="margin:14px 0 6px;color:#16365C;">2.2. Previsión de cargas (ITC-BT-10) y escalón de IGA</h4>
+        <h4 style="margin:14px 0 6px;color:var(--navy);">2.2. Previsión de cargas (ITC-BT-10) y escalón de IGA</h4>
         <div class="form-grid">
           <div class="field">
             <label>Superficie útil (m²):</label>
@@ -1028,8 +1041,48 @@
       </div>
     `;
 
+    let keyElectricalChanged = false;
+    let downstreamInvalidated = false;
+
+    ["a-tens", "a-pot", "a-iga"].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("change", () => {
+        const nextTens = document.getElementById("a-tens").value;
+        const nextFases = String(nextTens) === "400" ? "Trifásica" : "Monofásica";
+        const nextPot = document.getElementById("a-pot").value;
+        const nextIga = document.getElementById("a-iga").value;
+        const changed = (
+          String(nextTens) !== String(a.tension) ||
+          nextFases !== a.fases ||
+          String(nextPot) !== String(a.potenciaPrevista) ||
+          String(nextIga) !== String(a.iga)
+        );
+        if (!changed) return;
+        a.tension = nextTens;
+        a.fases = nextFases;
+        a.potenciaPrevista = nextPot;
+        a.iga = nextIga;
+        keyElectricalChanged = true;
+        invalidatePhase(2);
+        if (invalidateDownstreamPhases(2)) downstreamInvalidated = true;
+        saveState();
+        updateHeaderUI();
+        renderStepper();
+        const fbEl = document.getElementById("phase-feedback-2");
+        if (fbEl) fbEl.remove();
+        const nextBtn = document.getElementById("btn-next-phase");
+        if (nextBtn) nextBtn.disabled = true;
+      });
+    });
+
     bindHintEvents(2);
     document.getElementById("btn-validate-phase").addEventListener("click", () => {
+      const prevTens = a.tension;
+      const prevFases = a.fases;
+      const prevPot = a.potenciaPrevista;
+      const prevIga = a.iga;
+
       a.titular = document.getElementById("a-titular").value.trim();
       a.nif = document.getElementById("a-nif").value.trim();
       a.direccion = document.getElementById("a-dir").value.trim();
@@ -1046,6 +1099,18 @@
       a.grado = document.getElementById("a-grado").value;
       a.potenciaPrevista = document.getElementById("a-pot").value;
       a.iga = document.getElementById("a-iga").value;
+
+      if (
+        String(a.tension) !== String(prevTens) ||
+        a.fases !== prevFases ||
+        String(a.potenciaPrevista) !== String(prevPot) ||
+        String(a.iga) !== String(prevIga)
+      ) {
+        keyElectricalChanged = true;
+      }
+      if (keyElectricalChanged && invalidateDownstreamPhases(2)) {
+        downstreamInvalidated = true;
+      }
 
       const errs = [];
       if (!a.titular || !a.nif || !a.direccion || !a.refCatastral || !a.cups) {
@@ -1109,9 +1174,13 @@
         }
       });
 
-      finalizeValidation(2, errs, [
+      const p2OkMsgs = [
         `Expediente y previsión de cargas validados: ${a.uso}, ${a.tension} V, Potencia Prevista = ${potW} W (IGA ${igaA} A).`
-      ]);
+      ];
+      if (errs.length === 0 && downstreamInvalidated) {
+        p2OkMsgs.push("Al cambiar tensión, fases, IGA o potencia prevista, las fases posteriores quedan pendientes de revalidar (conservando todos los datos que ya hayas introducido).");
+      }
+      finalizeValidation(2, errs, p2OkMsgs);
     });
     bindFooterNav(2);
   }
@@ -1140,9 +1209,9 @@
       <div class="card">
         <div class="card-title">
           <span>Fase 3 · Relación Nominal de Receptores y Prescripciones Particulares</span>
-          <span style="font-size:0.78rem;color:#64748B;">Pág. 2 de Plantilla MTD CLM · ITC-BT-27 / 28 / 29</span>
+          <span style="font-size:0.78rem;color:var(--muted);">Pág. 2 de Plantilla MTD CLM · ITC-BT-27 / 28 / 29</span>
         </div>
-        <p style="font-size:0.86rem;color:#334155;margin-top:0;">
+        <p style="font-size:0.86rem;color:var(--text-secondary);margin-top:0;">
           Revisa o completa los receptores de la instalación. La suma determina la <strong>Potencia Total Instalada (W)</strong> que figurará en el Bloque 03 del CIE.
           <em>(Nota legal MTD CLM: el sellado del CIE no autoriza la puesta en marcha de receptores sujetos a reglamentos propios, como RITE o máquinas).</em>
         </p>
@@ -1166,8 +1235,8 @@
             <tfoot>
               <tr class="row-total">
                 <td colspan="4" style="text-align:right;">POTENCIA TOTAL INSTALADA DE RECEPTORES:</td>
-                <td style="text-align:right;color:${pTotal > 0 ? "#16365C" : "#991B1B"};">${pTotal} W</td>
-                <td colspan="3" style="font-size:0.76rem;color:#475569;">Pot. Prevista IGA: ${pPrev} W</td>
+                <td style="text-align:right;color:${pTotal > 0 ? "var(--navy)" : "var(--err-text)"};">${pTotal} W</td>
+                <td colspan="3" style="font-size:0.76rem;color:var(--text-secondary);">Pot. Prevista IGA: ${pPrev} W</td>
               </tr>
             </tfoot>
           </table>
@@ -1175,7 +1244,7 @@
         <button type="button" class="btn btn-sm" id="btn-add-rec">+ Añadir receptor</button>
 
         <div style="margin-top:14px;">
-          <strong style="color:#16365C;font-size:0.88rem;">Prescripciones particulares aplicables al supuesto:</strong>
+          <strong style="color:var(--navy);font-size:0.88rem;">Prescripciones particulares aplicables al supuesto:</strong>
           <div style="display:flex;gap:14px;flex-wrap:wrap;margin:6px 0;">
             <label style="font-size:0.82rem;"><input type="checkbox" id="chk-bath" ${part.hasBathroom ? "checked" : ""}> Incluye baño o ducha (ITC-BT-27)</label>
             <label style="font-size:0.82rem;"><input type="checkbox" id="chk-emerg" ${part.hasEmergency ? "checked" : ""}> Requiere alumbrado de emergencia (ITC-BT-28)</label>
@@ -1184,8 +1253,8 @@
         </div>
 
         ${part.hasBathroom ? `
-        <div class="card" style="background:#F8FAFC;margin-top:8px;padding:12px;">
-          <strong style="color:#16365C;font-size:0.86rem;">Verificación interactiva · Locales con bañera o ducha (ITC-BT-27)</strong>
+        <div class="card" style="background:var(--surface-sub);margin-top:8px;padding:12px;">
+          <strong style="color:var(--navy);font-size:0.86rem;">Verificación interactiva · Locales con bañera o ducha (ITC-BT-27)</strong>
           <div class="bath-grid">
             <div class="vol-box">
               <h4>Volumen 0 (Interior bañera/ducha)</h4>
@@ -1235,8 +1304,8 @@
         </div>` : ""}
 
         ${part.hasEmergency ? `
-        <div class="card" style="background:#F8FAFC;margin-top:8px;padding:12px;">
-          <strong style="color:#16365C;font-size:0.86rem;">Verificación alumbrado de emergencia / seguridad (ITC-BT-28)</strong>
+        <div class="card" style="background:var(--surface-sub);margin-top:8px;padding:12px;">
+          <strong style="color:var(--navy);font-size:0.86rem;">Verificación alumbrado de emergencia / seguridad (ITC-BT-28)</strong>
           <div class="form-grid" style="margin-top:6px;">
             <div class="field">
               <label>Iluminancia mínima evacuación (lux):</label>
@@ -1251,8 +1320,8 @@
         </div>` : ""}
 
         ${part.isGarage ? `
-        <div class="card" style="background:#F8FAFC;margin-top:8px;padding:12px;">
-          <strong style="color:#16365C;font-size:0.86rem;">Verificación garaje ≤ 5 plazas (ITC-BT-29 Anexo III)</strong>
+        <div class="card" style="background:var(--surface-sub);margin-top:8px;padding:12px;">
+          <strong style="color:var(--navy);font-size:0.86rem;">Verificación garaje ≤ 5 plazas (ITC-BT-29 Anexo III)</strong>
           <label style="font-size:0.81rem;display:block;margin-top:6px;">
             <input type="checkbox" id="g-vent" ${part.garageVentOk ? "checked" : ""}> Se justifica ventilación natural suficiente (desclasificación Anexo III) y canalización protegida conforme a altura (cables mín. 0,6/1 kV Cca-s1b,d1,a1 o bajo tubo).
           </label>
@@ -1393,13 +1462,13 @@
       <div class="card">
         <div class="card-title">
           <span>Fase 4 · Instalaciones de Enlace y Derivación Individual (Pág. 3 MTD CLM)</span>
-          <span style="font-size:0.78rem;color:#64748B;">ITC-BT-12 a 16, ITC-BT-20, Anexo 2 y i-DE MT 2.80.12</span>
+          <span style="font-size:0.78rem;color:var(--muted);">ITC-BT-12 a 16, ITC-BT-20, Anexo 2 y i-DE MT 2.80.12</span>
         </div>
-        <p style="font-size:0.86rem;color:#334155;margin-top:0;">
+        <p style="font-size:0.86rem;color:var(--text-secondary);margin-top:0;">
           En la pág. 8 de <code>mtd_clm.pdf</code> los desplegables de Material, Aislamiento y Tipo ITC-BT-20 vienen rotos. Aquí los tienes operativos con validación automática de coherencia cable–canalización, CGP/CPM y fusibles gG conforme a REBT e i-DE MT 2.80.12.
         </p>
 
-        <h4 style="margin:8px 0 6px;color:#16365C;">4.1. Acometida, CGP/CPM y LGA</h4>
+        <h4 style="margin:8px 0 6px;color:var(--navy);">4.1. Acometida, CGP/CPM y LGA</h4>
         <div class="form-grid">
           <div class="field">
             <label>Punto de conexión (Nota 3):</label>
@@ -1445,7 +1514,7 @@
         </div>
 
         ${!isUnico ? `
-        <div class="form-grid" style="background:#F8FAFC;padding:10px;border-radius:8px;border:1px solid #CBD5E1;">
+        <div class="form-grid" style="background:var(--surface-sub);padding:10px;border-radius:8px;border:1px solid var(--border);">
           <div class="field">
             <label>L.G.A. · Sección (mm² Cu, REBT mín. 10 / i-DE 16):</label>
             <input type="number" id="e-lga-sec" value="${esc(e.lgaSeccion)}">
@@ -1460,7 +1529,7 @@
           </div>
         </div>` : ""}
 
-        <h4 style="margin:12px 0 6px;color:#16365C;">4.2. Derivación Individual (D.I.) — Límite ΔU máx: ${maxCdtDI} %</h4>
+        <h4 style="margin:12px 0 6px;color:var(--navy);">4.2. Derivación Individual (D.I.) — Límite ΔU máx: ${maxCdtDI} %</h4>
         <div class="table-scroll-hint">Desliza la tabla horizontalmente ↔</div>
         <div class="table-wrap">
           <table class="data-table table-wide">
@@ -1518,8 +1587,8 @@
         </div>
 
         <details class="calc-drawer">
-          <summary style="cursor:pointer;font-weight:700;color:#16365C;">Ayuda de cálculo Enlace (Anexo 2 REBT e i-DE MT 2.80.12)</summary>
-          <div style="margin-top:8px;font-size:0.82rem;color:#334155;">
+          <summary style="cursor:pointer;font-weight:700;color:var(--navy);">Ayuda de cálculo Enlace (Anexo 2 REBT e i-DE MT 2.80.12)</summary>
+          <div style="margin-top:8px;font-size:0.82rem;color:var(--text-secondary);">
             <p style="margin:4px 0;">
               • <strong>Intensidad (cos φ = 1 para IGA):</strong> Monofásica <code>I = P(W) / V</code> · Trifásica <code>I = P(W) / (√3 · V)</code>.<br>
               • <strong>Caída de tensión:</strong> Monofásica <code>ΔU(%) = [2 · P · L / (γ · S · V)] · (100 / V)</code> · Trifásica <code>ΔU(%) = [P · L / (γ · S · V)] · (100 / V)</code>
@@ -1528,7 +1597,7 @@
               • <strong>i-DE MT 2.80.12 (CGP/CPM y fusibles gG):</strong> Suministro único → <code>CPM1-D2-M</code> (1F) / <code>CPM2-D4-M</code> (3F) hasta 63 A, con fusible gG ≥ Ib/IGA y ≤ Iadm (criterio estricto: <code>In ≤ 0,91·Iz</code>). Con LGA → CGP (<code>100 A ≤ 62 kW</code>, <code>160 A ≤ 99 kW</code>, <code>250 A ≤ 155 kW</code>, <code>400 A ≤ 249 kW</code>) y fusible gG mín. <strong>63 A</strong> (Tabla 1: LGA 16 mm² → máx. 63 A; 25 mm² → 80 A; 50 mm² → 125 A).
             </p>
             <button type="button" class="btn btn-sm" id="btn-check-di-helper">Comprobar Iadm y ΔU de los valores actuales</button>
-            <span id="di-helper-out" style="margin-left:10px;font-weight:600;color:#1F4E79;"></span>
+            <span id="di-helper-out" style="margin-left:10px;font-weight:600;color:var(--clm-blue);"></span>
           </div>
         </details>
 
@@ -1728,7 +1797,17 @@
         errs.push(`Tu cálculo de ΔU (${cdtUser} %) difiere demasiado del cálculo reglamentario con γ a temperatura de servicio (≈ ${cdtTheo} %). Revisa la fórmula.`);
       }
 
-      if (num(e.diSeccion) < 6) errs.push("La sección mínima reglamentaria de una DI es 6 mm² Cu (ITC-BT-15).");
+      if (e.diMaterial === "Al") {
+        if (num(e.diSeccion) < 10) {
+          errs.push("En aluminio (Al) no se admite 6 mm² para DI: según i-DE MT 2.80.12 (Tablas 3 y 4) la sección mínima tabulada es 10 mm² Al (recomendada ≥ 16 mm² Al según UNE-HD 60364-5-52).");
+        } else if (num(e.diSeccion) === 10) {
+          okNotes.push("Nota conductores de aluminio (Al): se recomienda ≥ 16 mm² Al (UNE-HD 60364-5-52 / ITC-BT-14) y emplear terminales bimetálicos en los bornes de conexión (i-DE MT 2.80.12 ap. 2.3.1).");
+        } else {
+          okNotes.push("Nota conductores de aluminio (Al): emplea terminales bimetálicos adecuados en los bornes de conexión (i-DE MT 2.80.12 ap. 2.3.1).");
+        }
+      } else if (num(e.diSeccion) < 6) {
+        errs.push("La sección mínima reglamentaria de una DI de cobre es 6 mm² Cu (ITC-BT-15).");
+      }
       if (metObj && metObj.tubeTable !== "none") {
         const minT = Math.max(32, getMinTube(e.diSeccion, fases === "Trifásica" ? 5 : 3, e.diMetodo));
         if (num(e.diTubo) < minT) {
@@ -1841,48 +1920,48 @@
       const pEff = isDesc ? Math.round(pNom * 1.8) : pNom;
       return `
       <tr>
-        <td><input type="text" data-c="${i}" data-k="codigo" value="${esc(c.codigo)}" style="width:48px;text-align:center;"></td>
-        <td><input type="text" data-c="${i}" data-k="nombre" value="${esc(c.nombre)}" style="min-width:130px;"></td>
+        <td><input type="text" data-c="${i}" data-k="codigo" value="${esc(c.codigo)}" style="width:62px;text-align:center;"></td>
+        <td><input type="text" data-c="${i}" data-k="nombre" value="${esc(c.nombre)}" style="min-width:145px;"></td>
         <td>
-          <input type="number" data-c="${i}" data-k="potenciaW" value="${esc(c.potenciaW)}" style="width:68px;">
-          ${isDesc ? `<div style="font-size:0.68rem;color:#B45309;font-weight:700;">×1,8 = ${pEff} W</div>` : ""}
+          <input type="number" data-c="${i}" data-k="potenciaW" value="${esc(c.potenciaW)}" style="width:78px;">
+          ${isDesc ? `<div style="font-size:0.68rem;color:var(--warn-text);font-weight:700;">×1,8 = ${pEff} W</div>` : ""}
         </td>
         <td style="text-align:center;">
           <input type="checkbox" data-c="${i}" data-k="descarga" ${isDesc ? "checked" : ""} title="Aplicar factor 1,8 solo en alumbrado de descarga">
         </td>
-        <td><input type="number" step="0.01" data-c="${i}" data-k="intensidad" value="${esc(c.intensidad)}" placeholder="Ib (A)" style="width:64px;"></td>
+        <td><input type="number" step="0.01" data-c="${i}" data-k="intensidad" value="${esc(c.intensidad)}" placeholder="Ib (A)" style="width:76px;"></td>
         <td>
-          <select data-c="${i}" data-k="fAgrup" style="width:62px;">
-            ${[1, 2, 3, 4, 6].map(n => `<option value="${n}" ${String(c.fAgrup) === String(n) ? "selected" : ""}>${n} (${DATA.FACTORES_AGRUPAMIENTO[n]})</option>`).join("")}
+          <select data-c="${i}" data-k="fAgrup" style="width:82px;">
+            ${[1, 2, 3, 4, 6, 9].map(n => `<option value="${n}" ${String(c.fAgrup) === String(n) ? "selected" : ""}>${n} (${DATA.FACTORES_AGRUPAMIENTO[n]})</option>`).join("")}
           </select>
         </td>
         <td>
-          <select data-c="${i}" data-k="seccion" style="width:62px;">
+          <select data-c="${i}" data-k="seccion" style="width:70px;">
             <option value="">--</option>
             ${["1.5", "2.5", "4", "6", "10", "16"].map(s => `<option value="${s}" ${String(c.seccion) === s ? "selected" : ""}>${s}</option>`).join("")}
           </select>
         </td>
-        <td><input type="text" data-c="${i}" data-k="seccionPE" value="${esc(c.seccionPE)}" placeholder="PE" style="width:45px;text-align:center;"></td>
+        <td><input type="text" data-c="${i}" data-k="seccionPE" value="${esc(c.seccionPE)}" placeholder="PE" style="width:62px;text-align:center;"></td>
         <td>
-          <select data-c="${i}" data-k="aislamiento" style="width:82px;">
+          <select data-c="${i}" data-k="aislamiento" style="width:96px;">
             <option value="450/750 V" ${c.aislamiento === "450/750 V" ? "selected" : ""}>450/750 V</option>
             <option value="0,6/1 kV" ${c.aislamiento === "0,6/1 kV" ? "selected" : ""}>0,6/1 kV</option>
           </select>
         </td>
         <td>
-          <select data-c="${i}" data-k="metodo" style="width:120px;">
+          <select data-c="${i}" data-k="metodo" style="width:152px;">
             ${DATA.METODOS_BT20.map(m => `<option value="${m.id}" ${c.metodo === m.id ? "selected" : ""}>${esc(m.label)}</option>`).join("")}
           </select>
         </td>
-        <td><input type="number" data-c="${i}" data-k="longitud" value="${esc(c.longitud)}" style="width:50px;"></td>
-        <td><input type="number" step="0.01" data-c="${i}" data-k="cdtPct" value="${esc(c.cdtPct)}" placeholder="%" style="width:56px;"></td>
+        <td><input type="number" data-c="${i}" data-k="longitud" value="${esc(c.longitud)}" style="width:66px;"></td>
+        <td><input type="number" step="0.01" data-c="${i}" data-k="cdtPct" value="${esc(c.cdtPct)}" placeholder="%" style="width:70px;"></td>
         <td>
-          <select data-c="${i}" data-k="pia" style="width:60px;">
+          <select data-c="${i}" data-k="pia" style="width:72px;">
             <option value="">--</option>
             ${[10, 16, 20, 25, 32, 40].map(a => `<option value="${a}" ${String(c.pia) === String(a) ? "selected" : ""}>${a} A</option>`).join("")}
           </select>
         </td>
-        <td><input type="number" data-c="${i}" data-k="tubo" value="${esc(c.tubo)}" placeholder="Ø mm" style="width:56px;"></td>
+        <td><input type="number" data-c="${i}" data-k="tubo" value="${esc(c.tubo)}" placeholder="Ø mm" style="width:68px;"></td>
         <td style="text-align:center;"><button type="button" class="btn btn-sm" data-del-c="${i}">✕</button></td>
       </tr>
     `;
@@ -1892,11 +1971,11 @@
       <div class="card">
         <div class="card-title">
           <span>Fase 5 · Cálculo de Circuitos Internos y Selección de Tubos (Pág. 4 MTD CLM)</span>
-          <span style="font-size:0.78rem;color:#64748B;">ITC-BT-19, Anexo 2, ITC-BT-20, ITC-BT-21 y ITC-BT-25</span>
+          <span style="font-size:0.78rem;color:var(--muted);">ITC-BT-19, Anexo 2, ITC-BT-20, ITC-BT-21 y ITC-BT-25</span>
         </div>
-        <p style="font-size:0.86rem;color:#334155;margin-top:0;">
+        <p style="font-size:0.86rem;color:var(--text-secondary);margin-top:0;">
           Calcula y valida cada circuito interior: intensidad de empleo <em>Ib</em>, sección de fase y PE, calibre del PIA omnipolar (siempre ≥ <em>Ib</em> y ≤ <em>Iadm</em>), caída de tensión (≤ ${isViv ? "3 %" : "3 % alumbrado / 5 % fuerza"}) y diámetro exterior mínimo de tubo.
-          ${state.circuits.some(c => c.descarga) ? `<br><span style="color:#92400E;"><strong>Nota descarga:</strong> en circuitos marcados con <em>Desc. (×1,8)</em>, la tabla muestra la potencia nominal (W) y aplica automáticamente <code>P_cálc = 1,8 × P</code> tanto en <em>Ib</em> como en <em>ΔU (%)</em>.</span>` : ""}
+          ${state.circuits.some(c => c.descarga) ? `<br><span style="color:var(--warn-text);"><strong>Nota descarga:</strong> en circuitos marcados con <em>Desc. (×1,8)</em>, la tabla muestra la potencia nominal (W) y aplica automáticamente <code>P_cálc = 1,8 × P</code> tanto en <em>Ib</em> como en <em>ΔU (%)</em>.</span>` : ""}
         </p>
 
         ${(isViv || hasC4Group) ? `
@@ -1943,9 +2022,9 @@
         <button type="button" class="btn btn-sm" id="btn-add-circ">+ Añadir circuito</button>
 
         <details class="calc-drawer" style="margin-top:12px;">
-          <summary style="cursor:pointer;font-weight:700;color:#16365C;">Ayuda de cálculo Circuitos (calculadora de apoyo y fórmulas)</summary>
+          <summary style="cursor:pointer;font-weight:700;color:var(--navy);">Ayuda de cálculo Circuitos (calculadora de apoyo y fórmulas)</summary>
           <div style="margin-top:8px;font-size:0.82rem;">
-            <p style="margin:0 0 8px;color:#334155;">
+            <p style="margin:0 0 8px;color:var(--text-secondary);">
               Fórmulas aplicadas en la validación: <code>Ib = P_cálc / V</code> (con <code>P_cálc = 1,8 · P</code> si descarga) y
               <code>ΔU(%) = [2 · P_cálc · L / (γ · S · V)] · (100 / V)</code> en monofásica (<code>γ = 48</code> para Cu PVC 70 °C; <code>45,5</code> para Cu XLPE 90 °C).
             </p>
@@ -1959,9 +2038,22 @@
                 <input type="number" id="hc-l" value="18">
               </div>
               <div class="field">
-                <label>Sección S (mm²) / Aisl.:</label>
+                <label>Sección S (mm²):</label>
                 <select id="hc-s">
-                  ${["1.5", "2.5", "4", "6", "10"].map(s => `<option value="${s}" ${s === "2.5" ? "selected" : ""}>${s} mm²</option>`).join("")}
+                  ${["1.5", "2.5", "4", "6", "10", "16"].map(s => `<option value="${s}" ${s === "2.5" ? "selected" : ""}>${s} mm²</option>`).join("")}
+                </select>
+              </div>
+              <div class="field">
+                <label>Aislamiento:</label>
+                <select id="hc-aisl">
+                  <option value="450/750 V">450/750 V (PVC 70 °C)</option>
+                  <option value="0,6/1 kV">0,6/1 kV (XLPE 90 °C)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Agrupamiento (Tabla E):</label>
+                <select id="hc-agrup">
+                  ${[1, 2, 3, 4, 6, 9].map(n => `<option value="${n}">${n} circ. (×${DATA.FACTORES_AGRUPAMIENTO[n]})</option>`).join("")}
                 </select>
               </div>
               <div class="field">
@@ -1973,7 +2065,7 @@
               </div>
             </div>
             <button type="button" class="btn btn-sm" id="btn-hc-calc">Calcular valores orientativos</button>
-            <div id="hc-out" style="margin-top:6px;font-weight:600;color:#1F4E79;"></div>
+            <div id="hc-out" style="margin-top:6px;font-weight:600;color:var(--clm-blue);"></div>
           </div>
         </details>
 
@@ -2024,13 +2116,17 @@
       const pCalc = isDesc ? pRaw * 1.8 : pRaw;
       const l = num(document.getElementById("hc-l").value, 0);
       const s = document.getElementById("hc-s").value;
+      const aisl = document.getElementById("hc-aisl").value;
+      const nAgr = num(document.getElementById("hc-agrup").value, 1);
+      const fAgr = DATA.FACTORES_AGRUPAMIENTO[nAgr] || 1;
       const v = num(state.admin.tension, 230);
       const ib = round2(pCalc / v);
-      const iadm = getIadm(s, "Cu", "450/750 V", "Monofásica");
-      const cdt = calcCdtPct(pCalc, l, s, v, "Cu", "450/750 V", "Monofásica");
+      const iadmBase = getIadm(s, "Cu", aisl, "Monofásica");
+      const iadmCorr = round2(iadmBase * fAgr);
+      const cdt = calcCdtPct(pCalc, l, s, v, "Cu", aisl, "Monofásica");
       const tMin = getMinTube(s, 3, "tubo_empotrado");
       document.getElementById("hc-out").textContent =
-        `P cálc = ${round2(pCalc)} W | Ib = ${ib} A | Iadm (450/750 V empotrado, 1 circ.) = ${iadm} A | ΔU = ${cdt} % | Tubo mín. empotrado (3 cond.) = Ø ${tMin} mm`;
+        `P cálc = ${round2(pCalc)} W | Ib = ${ib} A | Iadm corr. (${aisl}, ${nAgr} circ. ×${fAgr}) = ${iadmCorr} A | ΔU = ${cdt} % | Tubo mín. empotrado (3 cond.) = Ø ${tMin} mm`;
     });
 
     bindHintEvents(5);
@@ -2148,7 +2244,7 @@
             ${["AC", "A", "F", "B"].map(t => `<option value="${t}" ${d.tipo === t ? "selected" : ""}>Tipo ${t}</option>`).join("")}
           </select>
         </td>
-        <td style="text-align:center;font-weight:700;color:${counts.effective > 5 ? "#991B1B" : "#065F46"};">${countLabel}</td>
+        <td style="text-align:center;font-weight:700;color:${counts.effective > 5 ? "var(--err-text)" : "var(--ok-text)"};">${countLabel}</td>
         <td style="text-align:center;">
           ${cu.diferenciales.length > 1 ? `<button type="button" class="btn btn-sm" data-del-diff="${idx}">✕</button>` : "—"}
         </td>
@@ -2156,7 +2252,7 @@
     }).join("");
 
     const circAssign = state.circuits.map((c, ci) => `
-      <div style="display:inline-flex;align-items:center;gap:6px;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:6px;padding:4px 8px;font-size:0.8rem;">
+      <div style="display:inline-flex;align-items:center;gap:6px;background:var(--surface-sub);border:1px solid var(--border);border-radius:6px;padding:4px 8px;font-size:0.8rem;">
         <strong>${esc(c.codigo)}</strong>
         <select data-assign-c="${ci}" style="width:auto;padding:2px 6px;">
           ${cu.diferenciales.map((d, di) => `<option value="${di}" ${Number(c.diffIdx || 0) === di ? "selected" : ""}>${esc(d.id)}</option>`).join("")}
@@ -2184,10 +2280,10 @@
       <div class="card">
         <div class="card-title">
           <span>Fase 6 · Cuadro CGMP, Coordinación TT y Esquema Unifilar (Pág. 5 MTD)</span>
-          <span style="font-size:0.78rem;color:#64748B;">ITC-BT-17, ITC-BT-18/19, ITC-BT-24 y Pág. 10 de mtd_clm.pdf</span>
+          <span style="font-size:0.78rem;color:var(--muted);">ITC-BT-17, ITC-BT-18/19, ITC-BT-24 y Pág. 10 de mtd_clm.pdf</span>
         </div>
 
-        <h4 style="margin:6px 0;color:#16365C;">6.1. Características del Cuadro General de Mando y Protección (ITC-BT-17)</h4>
+        <h4 style="margin:6px 0;color:var(--navy);">6.1. Características del Cuadro General de Mando y Protección (ITC-BT-17)</h4>
         <div class="form-grid">
           <div class="field">
             <label>Altura montaje desde suelo (m):</label>
@@ -2212,7 +2308,7 @@
           </div>
         </div>
 
-        <h4 style="margin:12px 0 6px;color:#16365C;">6.2. Diferenciales (máx. 5 circuitos/ID) y Protección Esquema TT (ITC-BT-24)</h4>
+        <h4 style="margin:12px 0 6px;color:var(--navy);">6.2. Diferenciales (máx. 5 circuitos/ID) y Protección Esquema TT (ITC-BT-24)</h4>
         <div class="table-scroll-hint">Desliza la tabla horizontalmente ↔</div>
         <div class="table-wrap">
           <table class="data-table table-medium">
@@ -2231,7 +2327,7 @@
           <strong>Criterio Guía-BT-25 (Nota 8 Tabla 1):</strong> los subcircuitos <code>C4.1</code>, <code>C4.2</code> y <code>C4.3</code> asignados a un mismo interruptor diferencial computan conjuntamente como <strong>1 único circuito</strong> a efectos del límite de 5 circuitos por diferencial.
         </div>` : ""}
 
-        <div class="form-grid" style="background:#F8FAFC;padding:10px;border-radius:8px;border:1px solid #CBD5E1;">
+        <div class="form-grid" style="background:var(--surface-sub);padding:10px;border-radius:8px;border:1px solid var(--border);">
           <div class="field">
             <label>Tensión límite convencional U (BT-24):</label>
             <select id="q-ulim">
@@ -2245,12 +2341,14 @@
             <span class="hint-sub">Debe cumplir RA·Ia ≤ U (rec. ≤ 37 Ω según i-DE MT 2.80.12 ap. 2.7)</span>
           </div>
           <div class="field">
-            <label>Línea de Enlace / Principal Tierra (mm² Cu):</label>
-            <div style="display:flex;gap:6px;">
-              <input type="number" id="q-le" value="${esc(cu.lineaEnlacePe)}" placeholder="Enlace">
-              <input type="number" id="q-lp" value="${esc(cu.lineaPrincipalPe)}" placeholder="Principal">
-            </div>
-            <span class="hint-sub">Mín. ${minTierra} mm² Cu (ITC-BT-18 · ITC-BT-19 Tab. 2 · MT 2.80.12 ap. 2.7)</span>
+            <label for="q-le">Línea de Enlace Tierra (mm² Cu):</label>
+            <input type="number" id="q-le" value="${esc(cu.lineaEnlacePe)}" placeholder="Enlace (ej. 16)">
+            <span class="hint-sub">Mín. ${minTierra} mm² Cu (ITC-BT-18 Tabla 1 · MT 2.80.12)</span>
+          </div>
+          <div class="field">
+            <label for="q-lp">Línea Principal Tierra (mm² Cu):</label>
+            <input type="number" id="q-lp" value="${esc(cu.lineaPrincipalPe)}" placeholder="Principal (ej. 16)">
+            <span class="hint-sub">Mín. ${minTierra} mm² Cu (ITC-BT-18 · ITC-BT-19 Tabla 2)</span>
           </div>
           <div class="field">
             <label>Comprobación rápida RA · Ia ≤ U:</label>
@@ -2258,7 +2356,7 @@
           </div>
         </div>
 
-        <h4 style="margin:14px 0 6px;color:#16365C;">6.3. Esquema Unifilar generado dinámicamente (listo para pegar en Plantilla_MTD_CLM_Taller.docx)</h4>
+        <h4 style="margin:14px 0 6px;color:var(--navy);">6.3. Esquema Unifilar generado dinámicamente (listo para pegar en Plantilla_MTD_CLM_Taller.docx)</h4>
         <div class="table-scroll-hint">Desliza horizontalmente para recorrer el esquema unifilar ↔</div>
         <div class="svg-scroll" id="unifilar-container">${svgStr}</div>
         <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
@@ -2397,7 +2495,8 @@
         errs.push(`Línea Principal de Tierra insuficiente (${lpSec || 0} mm²): según ITC-BT-18, ITC-BT-19 Tabla 2 e i-DE MT 2.80.12 ap. 2.7 debe ser ≥ ${minTierraReq} mm² Cu para tu DI de ${state.enlace.diSeccion || "?"} mm² (solución recomendada: ${minTierraReq} mm² Cu).`);
       }
 
-      if ((state.particular.hasBathroom || state.particular.isGarage) && num(cu.uLimiteTT) > 24) {
+      const requires24V = state.particular.hasBathroom || state.particular.isGarage || state.phase1.tipoGrupo === "local_humedo";
+      if (requires24V && num(cu.uLimiteTT) > 24) {
         errs.push("ITC-BT-24 ap. 4.1.2: al existir locales húmedos/baño/garaje debe verificarse la tensión límite más restrictiva U = 24 V.");
       }
       const maxIa = Math.max(...cu.diferenciales.map(d => num(d.sensMa, 30))) / 1000;
@@ -2468,7 +2567,7 @@
       },
       {
         title: "F. Ensayos UNE 20-460 (Bloque 04 CIE)",
-        status: (en.continuidadPE === "SI" && en.botonTest === "SI" && num(en.rAislCond) >= 0.5 && num(en.rAislTierra) >= 0.5 && num(en.tiempoIdn) > 0 && num(en.tiempoIdn) <= 300 && num(en.tiempo5Idn) > 0 && num(en.tiempo5Idn) <= 40) ? "ok" : "err",
+        status: (en.continuidadPE === "SI" && en.botonTest === "SI" && num(en.rAislCond) >= 0.5 && num(en.rAislTierra) >= 0.5 && num(en.tiempoIdn) > 0 && num(en.tiempoIdn) <= 300 && num(en.tiempo5Idn) > 0 && num(en.tiempo5Idn) <= 40 && num(en.tiempo5Idn) <= num(en.tiempoIdn)) ? "ok" : "err",
         detail: `R_aisl(cond)=${en.rAislCond || "?"} MΩ | R_aisl(tierra)=${en.rAislTierra || "?"} MΩ | T_ID=${en.tiempoIdn || "?"}/${en.tiempo5Idn || "?"} ms.`
       }
     ];
@@ -2563,7 +2662,7 @@
         "en-at": num(en.rAislTierra) < 0.5,
         "en-ra": num(en.ra) <= 0 || num(en.ra) * maxIaGlobal > uLimGlobal,
         "en-t1": num(en.tiempoIdn) <= 0 || num(en.tiempoIdn) > 300,
-        "en-t5": num(en.tiempo5Idn) <= 0 || num(en.tiempo5Idn) > 40,
+        "en-t5": num(en.tiempo5Idn) <= 0 || num(en.tiempo5Idn) > 40 || (num(en.tiempoIdn) > 0 && num(en.tiempo5Idn) > num(en.tiempoIdn)),
         "en-test": en.botonTest !== "SI"
       };
     }
@@ -2577,10 +2676,10 @@
       <div class="card">
         <div class="card-title">
           <span>Fase 7 · Verificaciones en Taller (UNE 20-460), Auditoría y Exportación</span>
-          <span style="font-size:0.78rem;color:#64748B;">Bloque 04 CIE + Traslado a Plantillas .DOCX</span>
+          <span style="font-size:0.78rem;color:var(--muted);">Bloque 04 CIE + Traslado a Plantillas .DOCX</span>
         </div>
 
-        <h4 style="margin:6px 0;color:#16365C;">7.1. Registro de ensayos reales en panel / taller (UNE 20-460 / ITC-BT-19 / BT-24)</h4>
+        <h4 style="margin:6px 0;color:var(--navy);">7.1. Registro de ensayos reales en panel / taller (UNE 20-460 / ITC-BT-19 / BT-24)</h4>
         <div class="form-grid">
           <div class="field">
             <label>Fecha de verificación sin tensión:</label>
@@ -2622,7 +2721,7 @@
           </div>
         </div>
 
-        <h4 style="margin:14px 0 8px;color:#16365C;">7.2. Auditoría automática cruzada (basada en Checklist_Revision_Tecnica_MTD_CLM.docx)</h4>
+        <h4 style="margin:14px 0 8px;color:var(--navy);">7.2. Auditoría automática cruzada (basada en Checklist_Revision_Tecnica_MTD_CLM.docx)</h4>
         <div class="audit-grid">
           ${audit.map(it => `<div class="audit-item ${it.status}">
             <strong>${esc(it.title)}</strong>
@@ -2789,6 +2888,9 @@
       }
       if (num(en.tiempoIdn) <= 0 || num(en.tiempoIdn) > 300) errs.push("El tiempo de disparo del diferencial a 1·IΔn debe ser ≤ 300 ms.");
       if (num(en.tiempo5Idn) <= 0 || num(en.tiempo5Idn) > 40) errs.push("El tiempo de disparo del diferencial a 5·IΔn debe ser ≤ 40 ms.");
+      if (num(en.tiempoIdn) > 0 && num(en.tiempo5Idn) > 0 && num(en.tiempo5Idn) > num(en.tiempoIdn)) {
+        errs.push(`Incoherencia en tiempos de disparo del diferencial: a 5·IΔn (${en.tiempo5Idn} ms) no puede ser mayor que a 1·IΔn (${en.tiempoIdn} ms).`);
+      }
       if (en.botonTest !== "SI") errs.push("El botón de prueba del diferencial debe actuar correctamente.");
 
       const okMsgs = [
@@ -2907,8 +3009,59 @@
     }
   }
 
+  // -------------------- TEMA (CLARO POR DEFECTO / OSCURO SUTIL) --------------------
+  function readSavedTheme() {
+    try {
+      return localStorage.getItem(THEME_STORAGE_KEY) === "dark" ? "dark" : "light";
+    } catch (e) {
+      return "light";
+    }
+  }
+
+  function applyTheme(theme, persist) {
+    const isDark = theme === "dark";
+    const root = document.documentElement;
+    if (isDark) {
+      root.setAttribute("data-theme", "dark");
+    } else {
+      root.removeAttribute("data-theme");
+    }
+
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", isDark ? "#13253D" : "#16365C");
+    }
+
+    const toggleBtn = document.getElementById("btn-theme-toggle");
+    if (toggleBtn) {
+      toggleBtn.setAttribute("aria-pressed", isDark ? "true" : "false");
+      const iconEl = toggleBtn.querySelector(".theme-toggle-icon");
+      const labelEl = toggleBtn.querySelector(".theme-toggle-label");
+      if (iconEl) iconEl.textContent = isDark ? "☀" : "☾";
+      if (labelEl) labelEl.textContent = isDark ? "Modo claro" : "Modo oscuro";
+    }
+
+    if (persist) {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, isDark ? "dark" : "light");
+      } catch (e) {
+        // ignore storage errors
+      }
+    }
+  }
+
+  applyTheme(readSavedTheme(), false);
+
   // -------------------- EVENTOS GLOBALES --------------------
   function init() {
+    applyTheme(readSavedTheme(), false);
+    const themeToggleBtn = document.getElementById("btn-theme-toggle");
+    if (themeToggleBtn) {
+      themeToggleBtn.addEventListener("click", () => {
+        const nextTheme = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        applyTheme(nextTheme, true);
+      });
+    }
     const headerVer = document.getElementById("app-version-pill");
     if (headerVer) headerVer.textContent = APP_VERSION;
     const footerVer = document.getElementById("footer-version");

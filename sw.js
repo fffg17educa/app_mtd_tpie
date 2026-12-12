@@ -3,7 +3,7 @@
  * Actualización limpia al publicar nuevas versiones v0.1.0-alpha.x en GitHub
  * ========================================================================== */
 
-const CACHE_VERSION = "v0.1.0-alpha.4";
+const CACHE_VERSION = "v0.1.0-alpha.5";
 const CACHE_PREFIX = "mtd-clm-cache-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
