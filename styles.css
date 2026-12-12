@@ -11,6 +11,7 @@
   --clm-blue: #1F4E79;
   --btn-primary-bg: #1F4E79;
   --btn-primary-hover: #16365C;
+  --accent-control: #1F4E79;
   --light-blue: #EBF1F6;
   --bg: #F1F5F9;
   --card: #FFFFFF;
@@ -47,6 +48,7 @@
   --clm-blue: #60A5FA;
   --btn-primary-bg: #255685;
   --btn-primary-hover: #2F69A0;
+  --accent-control: #60A5FA;
   --light-blue: #243347;
   --bg: #161B22;
   --card: #1E2530;
@@ -86,8 +88,45 @@ body {
   font-family: "Segoe UI", Calibri, system-ui, -apple-system, sans-serif;
   background: var(--bg);
   color: var(--text);
+  accent-color: var(--accent-control);
   line-height: 1.45;
   -webkit-text-size-adjust: 100%;
+}
+
+/* Accesibilidad teclado / salto de navegación y foco visible */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 2000;
+  background: var(--btn-primary-bg);
+  color: #ffffff;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+}
+.skip-link:focus-visible {
+  left: 12px;
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+button, .btn, .scenario-btn, .step-item, .modal-tab, summary, .theme-toggle-btn {
+  touch-action: manipulation;
+}
+
+.btn:focus-visible,
+.scenario-btn:focus-visible,
+.step-item:focus-visible,
+.modal-tab:focus-visible,
+.table-wrap:focus-visible,
+summary:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--clm-blue);
+  outline-offset: 2px;
 }
 
 /* App Header */
@@ -166,7 +205,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .btn:hover { background: var(--surface-sub); border-color: #94A3B8; }
@@ -307,7 +346,7 @@ body {
   background: var(--card);
   color: var(--text);
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 .scenario-btn:hover { border-color: var(--clm-blue); background: var(--light-blue); }
 .scenario-btn.active { border-color: var(--navy); background: var(--light-blue); box-shadow: inset 0 0 0 1px var(--navy); }
@@ -354,7 +393,7 @@ body {
   text-align: center;
   cursor: pointer;
   font-size: 0.76rem;
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 .step-item .num {
   display: inline-block;
@@ -428,7 +467,8 @@ body {
   min-width: 0;
 }
 
-.field label {
+.field label,
+.field .field-label {
   font-size: 0.80rem;
   font-weight: 700;
   color: var(--navy);
@@ -599,7 +639,7 @@ table.data-table tr.row-total td {
 
 /* SVG Canvas (siempre sobre fondo blanco para legibilidad y copias/exportaciones) */
 .svg-scroll {
-  color-scheme: light;
+  color-scheme: only light;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-x: contain;
@@ -610,6 +650,7 @@ table.data-table tr.row-total td {
   padding: 8px;
 }
 :root[data-theme="dark"] .svg-scroll {
+  color-scheme: only light;
   background: #ffffff;
   border-color: #475569;
 }
@@ -654,6 +695,7 @@ table.data-table tr.row-total td {
   border: 1px solid var(--border);
   width: min(980px, 100%);
   max-height: 88vh;
+  max-height: 88dvh;
   border-radius: 12px;
   display: flex;
   flex-direction: column;
@@ -678,16 +720,30 @@ table.data-table tr.row-total td {
   flex-wrap: wrap;
 }
 .modal-tab {
+  position: relative;
   border: 1px solid transparent;
   background: transparent;
-  padding: 5px 10px;
+  padding: 6px 10px 7px;
   border-radius: 6px;
   cursor: pointer;
   font-size: 0.80rem;
   font-weight: 600;
   color: var(--navy);
 }
-.modal-tab.active { background: var(--card); border-color: var(--border); }
+.modal-tab.active,
+.modal-tab[aria-selected="true"] {
+  background: var(--card);
+  border-color: var(--border);
+}
+.modal-tab.active::after,
+.modal-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 0;
+  border-block-end: 2.5px solid var(--clm-blue);
+}
 
 .modal-body {
   padding: 16px 18px;
@@ -974,12 +1030,21 @@ table.data-table tr.row-total td {
   border-color: var(--input-border);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
 @media print {
   :root,
   :root[data-theme="dark"] {
-    color-scheme: light;
+    color-scheme: only light;
     --navy: #16365C;
     --clm-blue: #1F4E79;
+    --accent-control: #1F4E79;
     --light-blue: #EBF1F6;
     --bg: #FFFFFF;
     --card: #FFFFFF;

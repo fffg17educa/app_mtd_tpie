@@ -17,11 +17,12 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+  <a class="skip-link no-print" href="#main-content">Saltar al contenido principal</a>
   <!-- Barra principal de la aplicación -->
   <header class="app-header">
     <div class="header-inner">
       <div class="brand">
-        <h1>Asistente Interactivo · MTD y CIE de Castilla-La Mancha (REBT) <span id="app-version-pill" class="version-pill">v0.1.0-alpha.5</span></h1>
+        <h1>Asistente Interactivo · MTD y CIE de Castilla-La Mancha (REBT) <span id="app-version-pill" class="version-pill">v0.1.0-alpha.6</span></h1>
         <p>Recorrido guiado paso a paso en 7 fases con verificación normativa y exportación para taller</p>
       </div>
       <div class="header-actions">
@@ -29,7 +30,7 @@
         <span id="save-badge" class="save-badge"></span>
         <button type="button" class="btn btn-header" id="btn-open-chuleta">Chuleta REBT y Glosario</button>
         <button type="button" class="btn btn-header" id="btn-export-json">Exportar .JSON</button>
-        <label class="btn btn-header" style="cursor:pointer;">
+        <label class="btn btn-header" for="input-import-json" style="cursor:pointer;">
           Importar .JSON
           <input type="file" id="input-import-json" accept=".json,application/json" style="display:none;">
         </label>
@@ -43,7 +44,7 @@
     <button type="button" class="btn btn-sm btn-primary" id="btn-pwa-reload">Actualizar ahora</button>
   </div>
 
-  <main class="container">
+  <main id="main-content" class="container" tabindex="-1">
     <!-- PANTALLA DE INICIO / SELECTOR DE MODO -->
     <section id="mode-screen" class="card">
       <div class="card-title">
@@ -125,7 +126,7 @@
       <span><strong>Práctica de taller</strong> · 1.º CFGS Sistemas Electrotécnicos y Automatizados (TPIE) · IES Justo Millán (Hellín, Castilla-La Mancha)</span>
       <span class="tag-no-real">Uso exclusivamente académico · No introducir datos reales de personas ni empresas</span>
     </div>
-    <p class="footer-license">Versión <strong id="footer-version">v0.1.0-alpha.5</strong> · Licencia CC BY-NC-SA 4.0 · Recurso educativo abierto sin ánimo de lucro publicado por fffg17educa. Se permite su uso, copia, adaptación y difusión con fines docentes o no comerciales, citando a fffg17educa y compartiendo cualquier obra derivada bajo esta misma licencia. Prohibido su uso comercial.</p>
+    <p class="footer-license">Versión <strong id="footer-version">v0.1.0-alpha.6</strong> · Licencia CC BY-NC-SA 4.0 · Recurso educativo abierto sin ánimo de lucro publicado por fffg17educa. Se permite su uso, copia, adaptación y difusión con fines docentes o no comerciales, citando a fffg17educa y compartiendo cualquier obra derivada bajo esta misma licencia. Prohibido su uso comercial.</p>
     <div class="footer-theme-row no-print">
       <button type="button" id="btn-theme-toggle" class="theme-toggle-btn" aria-pressed="false" title="Alternar entre modo claro y modo oscuro sutil">
         <span class="theme-toggle-icon" aria-hidden="true">☾</span>
@@ -141,15 +142,15 @@
         <strong id="chuleta-title">Chuleta REBT · Guías Técnicas de Aplicación y Glosario</strong>
         <button type="button" class="btn btn-sm" id="btn-close-chuleta">Cerrar ✕</button>
       </div>
-      <div class="modal-tabs" id="chuleta-tabs">
-        <button type="button" class="modal-tab active" data-tab="bt10">BT-10 y Límites ΔU</button>
-        <button type="button" class="modal-tab" data-tab="bt25">BT-25 Viviendas</button>
-        <button type="button" class="modal-tab" data-tab="bt21">BT-21 Tubos y BT-19</button>
-        <button type="button" class="modal-tab" data-tab="protecciones">BT-17 / TT / Baños / UNE</button>
-        <button type="button" class="modal-tab" data-tab="glosario">Glosario</button>
-        <button type="button" class="modal-tab" data-tab="errores">Top 10 Errores CLM</button>
+      <div class="modal-tabs" id="chuleta-tabs" role="tablist" aria-label="Secciones de la chuleta REBT">
+        <button type="button" class="modal-tab active" role="tab" aria-selected="true" data-tab="bt10">BT-10 y Límites ΔU</button>
+        <button type="button" class="modal-tab" role="tab" aria-selected="false" data-tab="bt25">BT-25 Viviendas</button>
+        <button type="button" class="modal-tab" role="tab" aria-selected="false" data-tab="bt21">BT-21 Tubos y BT-19</button>
+        <button type="button" class="modal-tab" role="tab" aria-selected="false" data-tab="protecciones">BT-17 / TT / Baños / UNE</button>
+        <button type="button" class="modal-tab" role="tab" aria-selected="false" data-tab="glosario">Glosario</button>
+        <button type="button" class="modal-tab" role="tab" aria-selected="false" data-tab="errores">Top 10 Errores CLM</button>
       </div>
-      <div class="modal-body" id="chuleta-body"></div>
+      <div class="modal-body" id="chuleta-body" role="tabpanel" tabindex="0" aria-labelledby="chuleta-title"></div>
     </div>
   </div>
 

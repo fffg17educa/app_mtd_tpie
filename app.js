@@ -7,7 +7,7 @@
 (function () {
   "use strict";
 
-  const APP_VERSION = "v0.1.0-alpha.5";
+  const APP_VERSION = "v0.1.0-alpha.6";
   const STATE_SCHEMA_VERSION = 2;
   const STORAGE_KEY = "mtd_clm_tpie_app_v1";
   const THEME_STORAGE_KEY = "mtd_clm_tpie_theme_v1";
@@ -606,7 +606,7 @@
         enterWorkspace();
       });
     } else {
-      cont.innerHTML = "";
+      cont.replaceChildren();
     }
   }
 
@@ -623,7 +623,7 @@
       const isActive = state.currentPhase === p;
       const isLocked = p > state.maxUnlocked;
       const cls = ["step-item", isActive ? "active" : "", isDone ? "done" : "", isLocked ? "locked" : ""].join(" ");
-      return `<button type="button" class="${cls}" data-phase="${p}" ${isLocked ? "disabled" : ""}>
+      return `<button type="button" class="${cls}" data-phase="${p}" ${isActive ? 'aria-current="step"' : ""} ${isLocked ? "disabled" : ""}>
         <span class="num">${isDone ? "✓" : p}</span>
         <span class="lbl">${esc(name)}</span>
       </button>`;
@@ -757,7 +757,8 @@
     if (!fb) return "";
     const cls = fb.status === "ok" ? "alert-ok" : fb.status === "warn" ? "alert-warn" : "alert-err";
     const title = fb.status === "ok" ? "✓ Fase validada correctamente" : fb.status === "warn" ? "⚠ Revisa las advertencias antes de continuar" : "✕ Errores reglamentarios detectados";
-    return `<div class="alert ${cls}" id="phase-feedback-${phase}">
+    const roleAttr = fb.status === "err" ? "alert" : "status";
+    return `<div class="alert ${cls}" id="phase-feedback-${phase}" role="${roleAttr}" aria-live="polite">
       <strong>${title}</strong>
       <ul>${fb.messages.map(m => `<li>${esc(m)}</li>`).join("")}</ul>
     </div>`;
@@ -817,14 +818,14 @@
 
         <div class="form-grid">
           <div class="field">
-            <label>Grupo de instalación (ITC-BT-04 ap. 3.1):</label>
+            <label for="p1-grupo">Grupo de instalación (ITC-BT-04 ap. 3.1):</label>
             <select id="p1-grupo">
               <option value="">-- Seleccionar grupo --</option>
               ${Object.entries(DATA.ITC_BT_04_LIMITS).map(([k, v]) => `<option value="${k}" ${p1.tipoGrupo === k ? "selected" : ""}>${esc(v.label)}</option>`).join("")}
             </select>
           </div>
           <div class="field">
-            <label>Documentación técnica exigida:</label>
+            <label for="p1-tram">Documentación técnica exigida:</label>
             <select id="p1-tram">
               <option value="">-- Seleccionar --</option>
               <option value="MTD" ${p1.tramitacion === "MTD" ? "selected" : ""}>Memoria Técnica de Diseño (MTD)</option>
@@ -832,7 +833,7 @@
             </select>
           </div>
           <div class="field">
-            <label>¿Requiere Inspección Inicial por OCA (ITC-BT-05)?</label>
+            <label for="p1-oca">¿Requiere Inspección Inicial por OCA (ITC-BT-05)?</label>
             <select id="p1-oca">
               <option value="">-- Seleccionar --</option>
               <option value="no" ${p1.ocaInicial === "no" ? "selected" : ""}>No requiere OCA inicial</option>
@@ -841,8 +842,8 @@
           </div>
           ${isFree ? `
           <div class="field">
-            <label>Potencia estimada (kW) / Nº plazas (si garaje):</label>
-            <input type="number" step="0.1" id="p1-free-kw" value="${esc(state.admin.potenciaPrevista ? num(state.admin.potenciaPrevista)/1000 : 5.75)}" placeholder="Ej. 5.75">
+            <label for="p1-free-kw">Potencia estimada (kW) / Nº plazas (si garaje):</label>
+            <input type="number" inputmode="decimal" step="0.1" id="p1-free-kw" value="${esc(state.admin.potenciaPrevista ? num(state.admin.potenciaPrevista)/1000 : 5.75)}" placeholder="Ej. 5.75">
           </div>` : ""}
         </div>
 
@@ -850,7 +851,7 @@
           <strong style="color:var(--navy);font-size:0.86rem;">Mini-verificación de límites ITC-BT-04 / ITC-BT-05</strong>
           <div class="form-grid" style="margin-top:8px;">
             <div class="field">
-              <label>1) ¿Hasta qué potencia máxima admite MTD una vivienda unifamiliar?</label>
+              <label for="p1-q1">1) ¿Hasta qué potencia máxima admite MTD una vivienda unifamiliar?</label>
               <select id="p1-q1">
                 <option value="">-- Responder --</option>
                 <option value="20" ${p1.q1 === "20" ? "selected" : ""}>Hasta 20 kW</option>
@@ -859,7 +860,7 @@
               </select>
             </div>
             <div class="field">
-              <label>2) ¿Puede tramitarse con MTD un Local de Pública Concurrencia (p. ej. un bar) de 4 kW?</label>
+              <label for="p1-q2">2) ¿Puede tramitarse con MTD un Local de Pública Concurrencia (p. ej. un bar) de 4 kW?</label>
               <select id="p1-q2">
                 <option value="">-- Responder --</option>
                 <option value="si" ${p1.q2 === "si" ? "selected" : ""}>Sí, porque es menor de 10 kW</option>
@@ -939,36 +940,36 @@
         <h4 style="margin:10px 0 6px;color:var(--navy);">2.1. Datos administrativos y de emplazamiento (CIE / MTD)</h4>
         <div class="form-grid">
           <div class="field">
-            <label>Titular ficticio (uso académico):</label>
+            <label for="a-titular">Titular ficticio (uso académico):</label>
             <input type="text" id="a-titular" value="${esc(a.titular)}">
           </div>
           <div class="field">
-            <label>NIF / NIE ficticio:</label>
+            <label for="a-nif">NIF / NIE ficticio:</label>
             <input type="text" id="a-nif" value="${esc(a.nif)}">
           </div>
           <div class="field">
-            <label>Dirección de la instalación:</label>
+            <label for="a-dir">Dirección de la instalación:</label>
             <input type="text" id="a-dir" value="${esc(a.direccion)}">
           </div>
           <div class="field">
-            <label>Localidad / Provincia (CLM):</label>
+            <label for="a-loc">Localidad / Provincia (CLM):</label>
             <div style="display:flex;gap:6px;">
               <input type="text" id="a-loc" value="${esc(a.localidad)}" placeholder="Localidad">
-              <select id="a-prov">
+              <select id="a-prov" aria-label="Provincia (CLM)">
                 ${["Albacete", "Ciudad Real", "Cuenca", "Guadalajara", "Toledo"].map(pr => `<option value="${pr}" ${a.provincia === pr ? "selected" : ""}>${pr}</option>`).join("")}
               </select>
             </div>
           </div>
           <div class="field">
-            <label>Referencia Catastral (obligatoria CIE CLM):</label>
+            <label for="a-cat">Referencia Catastral (obligatoria CIE CLM):</label>
             <input type="text" id="a-cat" value="${esc(a.refCatastral)}">
           </div>
           <div class="field">
-            <label>CUPS (CIE CLM):</label>
+            <label for="a-cups">CUPS (CIE CLM):</label>
             <input type="text" id="a-cups" value="${esc(a.cups)}">
           </div>
           <div class="field">
-            <label>Tipo de actuación (Nota 1 MTD):</label>
+            <label for="a-inst">Tipo de actuación (Nota 1 MTD):</label>
             <select id="a-inst">
               <option value="N" ${a.instalacionTipo === "N" ? "selected" : ""}>N (Nueva)</option>
               <option value="A" ${a.instalacionTipo === "A" ? "selected" : ""}>A (Ampliación)</option>
@@ -976,7 +977,7 @@
             </select>
           </div>
           <div class="field">
-            <label>Uso al que se destina (Nota 2 MTD):</label>
+            <label for="a-uso">Uso al que se destina (Nota 2 MTD):</label>
             <select id="a-uso">
               <option value="">-- Elegir uso --</option>
               ${["Vivienda", "Oficina", "Comercio", "Garaje", "Industrial", "Agraria"].map(u => `<option value="${u}" ${a.uso === u ? "selected" : ""}>${u}</option>`).join("")}
@@ -987,16 +988,16 @@
         <h4 style="margin:14px 0 6px;color:var(--navy);">2.2. Previsión de cargas (ITC-BT-10) y escalón de IGA</h4>
         <div class="form-grid">
           <div class="field">
-            <label>Superficie útil (m²):</label>
-            <input type="number" id="a-sup" value="${esc(a.superficie)}" placeholder="Ej. 85">
+            <label for="a-sup">Superficie útil (m²):</label>
+            <input type="number" inputmode="decimal" id="a-sup" value="${esc(a.superficie)}" placeholder="Ej. 85">
           </div>
           <div class="field">
-            <label>Aforo previsto (personas):</label>
-            <input type="number" id="a-aforo" value="${esc(a.aforo)}" placeholder="Ej. 4">
+            <label for="a-aforo">Aforo previsto (personas):</label>
+            <input type="number" inputmode="decimal" id="a-aforo" value="${esc(a.aforo)}" placeholder="Ej. 4">
             <span class="hint-sub">Portada MTD CLM (ayuda a descartar LPC en locales)</span>
           </div>
           <div class="field">
-            <label>Tensión y sistema:</label>
+            <label for="a-tens">Tensión y sistema:</label>
             <select id="a-tens">
               <option value="">-- Elegir --</option>
               <option value="230" ${String(a.tension) === "230" ? "selected" : ""}>230 V (Monofásica)</option>
@@ -1004,7 +1005,7 @@
             </select>
           </div>
           <div class="field">
-            <label>Grado de electrificación / Tipo BT-10:</label>
+            <label for="a-grado">Grado de electrificación / Tipo BT-10:</label>
             <select id="a-grado">
               <option value="">-- Elegir --</option>
               <option value="Básica" ${a.grado === "Básica" ? "selected" : ""}>Vivienda · Electrificación Básica (mín. 5 750 W)</option>
@@ -1015,11 +1016,11 @@
             </select>
           </div>
           <div class="field">
-            <label>Potencia Prevista en MTD (W) — escalón IGA:</label>
-            <input type="number" id="a-pot" value="${esc(a.potenciaPrevista)}" placeholder="Ej. 5750, 7360, 9200...">
+            <label for="a-pot">Potencia Prevista en MTD (W) — escalón IGA:</label>
+            <input type="number" inputmode="decimal" id="a-pot" value="${esc(a.potenciaPrevista)}" placeholder="Ej. 5750, 7360, 9200...">
           </div>
           <div class="field">
-            <label>Calibre del I.G.A. (A):</label>
+            <label for="a-iga">Calibre del I.G.A. (A):</label>
             <select id="a-iga">
               <option value="">-- Elegir calibre --</option>
               ${[16, 20, 25, 32, 40, 50, 63].map(c => `<option value="${c}" ${String(a.iga) === String(c) ? "selected" : ""}>${c} A</option>`).join("")}
@@ -1196,8 +1197,8 @@
       return `<tr>
         <td><input type="text" data-rec="${i}" data-k="circuito" value="${esc(r.circuito)}" style="width:65px;text-align:center;"></td>
         <td><input type="text" data-rec="${i}" data-k="desc" value="${esc(r.desc)}" style="min-width:160px;"></td>
-        <td><input type="number" min="1" data-rec="${i}" data-k="ud" value="${esc(r.ud)}" style="width:60px;text-align:center;"></td>
-        <td><input type="number" min="1" data-rec="${i}" data-k="pUnit" value="${esc(r.pUnit)}" style="width:85px;text-align:right;"></td>
+        <td><input type="number" inputmode="decimal" min="1" data-rec="${i}" data-k="ud" value="${esc(r.ud)}" style="width:60px;text-align:center;"></td>
+        <td><input type="number" inputmode="decimal" min="1" data-rec="${i}" data-k="pUnit" value="${esc(r.pUnit)}" style="width:85px;text-align:right;"></td>
         <td style="text-align:right;font-weight:700;">${sub} W</td>
         <td style="text-align:center;"><input type="checkbox" data-rec="${i}" data-k="descarga" ${r.descarga ? "checked" : ""} title="Aplicar factor 1,8 en cálculo de intensidad"></td>
         <td><input type="text" data-rec="${i}" data-k="regl" value="${esc(r.regl)}" style="width:90px;"></td>
@@ -1217,7 +1218,7 @@
         </p>
 
         <div class="table-scroll-hint">Desliza la tabla horizontalmente ↔</div>
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de relación nominal de receptores">
           <table class="data-table table-medium">
             <thead>
               <tr>
@@ -1258,7 +1259,7 @@
           <div class="bath-grid">
             <div class="vol-box">
               <h4>Volumen 0 (Interior bañera/ducha)</h4>
-              <label style="font-size:0.75rem;">Grado IP mínimo:</label>
+              <label for="b-ip0" style="font-size:0.75rem;">Grado IP mínimo:</label>
               <select id="b-ip0">
                 <option value="">-- Elegir --</option>
                 <option value="IPX1" ${part.bathVol0IP === "IPX1" ? "selected" : ""}>IPX1</option>
@@ -1268,7 +1269,7 @@
             </div>
             <div class="vol-box">
               <h4>Volumen 1 (Sobre bañera hasta 2,25 m)</h4>
-              <label style="font-size:0.75rem;">Grado IP mínimo:</label>
+              <label for="b-ip1" style="font-size:0.75rem;">Grado IP mínimo:</label>
               <select id="b-ip1">
                 <option value="">-- Elegir --</option>
                 <option value="IPX1" ${part.bathVol1IP === "IPX1" ? "selected" : ""}>IPX1</option>
@@ -1278,7 +1279,7 @@
             </div>
             <div class="vol-box">
               <h4>Volumen 2 (+0,60 m desde Vol. 1)</h4>
-              <label style="font-size:0.75rem;">Grado IP mínimo:</label>
+              <label for="b-ip2" style="font-size:0.75rem;">Grado IP mínimo:</label>
               <select id="b-ip2">
                 <option value="">-- Elegir --</option>
                 <option value="IPX1" ${part.bathVol2IP === "IPX1" ? "selected" : ""}>IPX1</option>
@@ -1288,7 +1289,7 @@
             </div>
             <div class="vol-box">
               <h4>Volumen 3 (+2,40 m desde Vol. 2)</h4>
-              <label style="font-size:0.75rem;">Grado IP mínimo:</label>
+              <label for="b-ip3" style="font-size:0.75rem;">Grado IP mínimo:</label>
               <select id="b-ip3">
                 <option value="">-- Elegir --</option>
                 <option value="IPX1" ${part.bathVol3IP === "IPX1" ? "selected" : ""}>IPX1 (tomas con ID ≤ 30 mA)</option>
@@ -1308,12 +1309,12 @@
           <strong style="color:var(--navy);font-size:0.86rem;">Verificación alumbrado de emergencia / seguridad (ITC-BT-28)</strong>
           <div class="form-grid" style="margin-top:6px;">
             <div class="field">
-              <label>Iluminancia mínima evacuación (lux):</label>
-              <input type="number" step="0.1" id="e-lux" value="${esc(part.emergLux)}" placeholder="Mín. 1 lux">
+              <label for="e-lux">Iluminancia mínima evacuación (lux):</label>
+              <input type="number" inputmode="decimal" step="0.1" id="e-lux" value="${esc(part.emergLux)}" placeholder="Mín. 1 lux">
             </div>
             <div class="field">
-              <label>Autonomía mínima de servicio (horas):</label>
-              <input type="number" step="0.5" id="e-auto" value="${esc(part.emergAutonomia)}" placeholder="Mín. 1 h">
+              <label for="e-auto">Autonomía mínima de servicio (horas):</label>
+              <input type="number" inputmode="decimal" step="0.5" id="e-auto" value="${esc(part.emergAutonomia)}" placeholder="Mín. 1 h">
             </div>
           </div>
           <label style="font-size:0.80rem;"><input type="checkbox" id="e-as" ${part.emergCableAS ? "checked" : ""}> Alimentación con bloques autónomos o cables de alta seguridad (AS) si procede</label>
@@ -1471,14 +1472,14 @@
         <h4 style="margin:8px 0 6px;color:var(--navy);">4.1. Acometida, CGP/CPM y LGA</h4>
         <div class="form-grid">
           <div class="field">
-            <label>Punto de conexión (Nota 3):</label>
+            <label for="e-ac-pto">Punto de conexión (Nota 3):</label>
             <select id="e-ac-pto">
               <option value="RBT" ${e.acometidaPunto === "RBT" ? "selected" : ""}>RBT (Red Baja Tensión)</option>
               <option value="CT" ${e.acometidaPunto === "CT" ? "selected" : ""}>CT (Centro Transformación)</option>
             </select>
           </div>
           <div class="field">
-            <label>Tipo de acometida (Nota 4):</label>
+            <label for="e-ac-tipo">Tipo de acometida (Nota 4):</label>
             <select id="e-ac-tipo">
               <option value="Subterránea" ${e.acometidaTipo === "Subterránea" ? "selected" : ""}>Subterránea</option>
               <option value="Aérea" ${e.acometidaTipo === "Aérea" ? "selected" : ""}>Aérea</option>
@@ -1486,7 +1487,7 @@
             </select>
           </div>
           <div class="field">
-            <label>Esquema de contadores (límite ΔU DI):</label>
+            <label for="e-esq">Esquema de contadores (límite ΔU DI):</label>
             <select id="e-esq">
               <option value="unico" ${e.esquemaEnlace === "unico" ? "selected" : ""}>Suministro único (CPM · sin LGA · DI ≤ 1,5 %)</option>
               <option value="concentrados" ${e.esquemaEnlace === "concentrados" ? "selected" : ""}>Contadores totalmente concentrados (DI ≤ 1,0 %)</option>
@@ -1494,7 +1495,7 @@
             </select>
           </div>
           <div class="field">
-            <label>CGP / CPM (REBT ITC-BT-13 · i-DE MT 2.80.12):</label>
+            <label for="e-cgp">CGP / CPM (REBT ITC-BT-13 · i-DE MT 2.80.12):</label>
             <select id="e-cgp">
               <option value="">-- Elegir ${isUnico ? "CPM (NI 42.72.00)" : "CGP (NI 76.50.01)"} --</option>
               ${hasLegacyBox ? `<option value="${esc(e.cgpTipo)}" selected>${esc(e.cgpTipo)} (valor heredado de versión previa)</option>` : ""}
@@ -1503,7 +1504,7 @@
             <span class="hint-sub">${isUnico ? "Suministro único / 2 usuarios sin LGA: usar CPM" : "Edificio con LGA: usar CGP acorde a potencia y acometida"}</span>
           </div>
           <div class="field">
-            <label>Fusible cartucho gG (A):</label>
+            <label for="e-fus">Fusible cartucho gG (A):</label>
             <select id="e-fus">
               <option value="">-- Elegir fusible gG --</option>
               ${hasLegacyFuse ? `<option value="${esc(e.fusibleA)}" selected>${esc(e.fusibleA)} A (valor heredado)</option>` : ""}
@@ -1516,22 +1517,22 @@
         ${!isUnico ? `
         <div class="form-grid" style="background:var(--surface-sub);padding:10px;border-radius:8px;border:1px solid var(--border);">
           <div class="field">
-            <label>L.G.A. · Sección (mm² Cu, REBT mín. 10 / i-DE 16):</label>
-            <input type="number" id="e-lga-sec" value="${esc(e.lgaSeccion)}">
+            <label for="e-lga-sec">L.G.A. · Sección (mm² Cu, REBT mín. 10 / i-DE 16):</label>
+            <input type="number" inputmode="decimal" id="e-lga-sec" value="${esc(e.lgaSeccion)}">
           </div>
           <div class="field">
-            <label>L.G.A. · Longitud (m):</label>
-            <input type="number" id="e-lga-len" value="${esc(e.lgaLongitud)}">
+            <label for="e-lga-len">L.G.A. · Longitud (m):</label>
+            <input type="number" inputmode="decimal" id="e-lga-len" value="${esc(e.lgaLongitud)}">
           </div>
           <div class="field">
-            <label>L.G.A. · Caída de tensión (%) ≤ ${e.esquemaEnlace === "concentrados" ? "0,5" : "1,0"} %:</label>
-            <input type="number" step="0.01" id="e-lga-cdt" value="${esc(e.lgaCdt)}">
+            <label for="e-lga-cdt">L.G.A. · Caída de tensión (%) ≤ ${e.esquemaEnlace === "concentrados" ? "0,5" : "1,0"} %:</label>
+            <input type="number" inputmode="decimal" step="0.01" id="e-lga-cdt" value="${esc(e.lgaCdt)}">
           </div>
         </div>` : ""}
 
         <h4 style="margin:12px 0 6px;color:var(--navy);">4.2. Derivación Individual (D.I.) — Límite ΔU máx: ${maxCdtDI} %</h4>
         <div class="table-scroll-hint">Desliza la tabla horizontalmente ↔</div>
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de Derivación Individual">
           <table class="data-table table-wide">
             <thead>
               <tr>
@@ -1549,9 +1550,9 @@
             </thead>
             <tbody>
               <tr>
-                <td><input type="number" step="0.01" id="di-p" value="${esc(e.diPotenciaKw || round2(potPrevW/1000))}" style="min-width:68px;"></td>
-                <td><input type="number" id="di-v" value="${esc(tensV)}" style="min-width:62px;"></td>
-                <td><input type="number" step="0.01" id="di-i" value="${esc(e.diIntensidad)}" placeholder="Ib (A)" style="min-width:68px;"></td>
+                <td><input type="number" inputmode="decimal" step="0.01" id="di-p" value="${esc(e.diPotenciaKw || round2(potPrevW/1000))}" style="min-width:68px;"></td>
+                <td><input type="number" inputmode="decimal" id="di-v" value="${esc(tensV)}" style="min-width:62px;"></td>
+                <td><input type="number" inputmode="decimal" step="0.01" id="di-i" value="${esc(e.diIntensidad)}" placeholder="Ib (A)" style="min-width:68px;"></td>
                 <td>
                   <select id="di-s">
                     <option value="">--</option>
@@ -1578,9 +1579,9 @@
                     ${DATA.METODOS_BT20.map(m => `<option value="${m.id}" ${e.diMetodo === m.id ? "selected" : ""}>${esc(m.label)}</option>`).join("")}
                   </select>
                 </td>
-                <td><input type="number" id="di-l" value="${esc(e.diLongitud)}" style="width:65px;"></td>
-                <td><input type="number" step="0.01" id="di-cdt" value="${esc(e.diCdt)}" placeholder="%" style="width:70px;"></td>
-                <td><input type="number" id="di-tubo" value="${esc(e.diTubo)}" placeholder="mm" style="width:68px;"></td>
+                <td><input type="number" inputmode="decimal" id="di-l" value="${esc(e.diLongitud)}" style="width:65px;"></td>
+                <td><input type="number" inputmode="decimal" step="0.01" id="di-cdt" value="${esc(e.diCdt)}" placeholder="%" style="width:70px;"></td>
+                <td><input type="number" inputmode="decimal" id="di-tubo" value="${esc(e.diTubo)}" placeholder="mm" style="width:68px;"></td>
               </tr>
             </tbody>
           </table>
@@ -1743,8 +1744,8 @@
           if (fusA < ibTheo || (igaA > 0 && fusA < igaA)) {
             errs.push(`Fusible de CPM insuficiente (${fusA} A): debe ser ≥ Ib (${round2(ibTheo)} A) y ≥ IGA (${igaA} A) para evitar fusión en servicio normal. Solución orientativa: elige al menos ${sugFus} A.`);
           } else if (iadm > 0 && fusA > iadm) {
-            const maxOk = [...DATA.FUSIBLES_CPM_GG].reverse().find(a => a <= Math.floor(0.91 * iadm))
-              || [...DATA.FUSIBLES_CPM_GG].reverse().find(a => a <= iadm);
+            const maxOk = DATA.FUSIBLES_CPM_GG.findLast(a => a <= Math.floor(0.91 * iadm))
+              || DATA.FUSIBLES_CPM_GG.findLast(a => a <= iadm);
             errs.push(`Fusible ${fusA} A no protege térmicamente la DI (Iadm = ${iadm} A; UNE-HD 60364-4-43 / i-DE MT 2.80.12 exige In ≤ 0,91·Iz). Solución: ${maxOk && maxOk >= reqMin ? `reduce el fusible a ≤ ${maxOk} A o ` : ""}aumenta la sección de la DI.`);
           } else if (iadm > 0 && fusA > round2(0.91 * iadm)) {
             okNotes.push(`Nota i-DE MT 2.80.12 (ap. 4.1): el fusible ${fusA} A cumple In ≤ Iadm (${iadm} A), aunque supera 0,91·Iz (${round2(0.91 * iadm)} A); para máxima selectividad térmica conviene un escalón superior de sección en la DI.`);
@@ -1923,13 +1924,13 @@
         <td><input type="text" data-c="${i}" data-k="codigo" value="${esc(c.codigo)}" style="width:62px;text-align:center;"></td>
         <td><input type="text" data-c="${i}" data-k="nombre" value="${esc(c.nombre)}" style="min-width:145px;"></td>
         <td>
-          <input type="number" data-c="${i}" data-k="potenciaW" value="${esc(c.potenciaW)}" style="width:78px;">
+          <input type="number" inputmode="decimal" data-c="${i}" data-k="potenciaW" value="${esc(c.potenciaW)}" style="width:78px;">
           ${isDesc ? `<div style="font-size:0.68rem;color:var(--warn-text);font-weight:700;">×1,8 = ${pEff} W</div>` : ""}
         </td>
         <td style="text-align:center;">
           <input type="checkbox" data-c="${i}" data-k="descarga" ${isDesc ? "checked" : ""} title="Aplicar factor 1,8 solo en alumbrado de descarga">
         </td>
-        <td><input type="number" step="0.01" data-c="${i}" data-k="intensidad" value="${esc(c.intensidad)}" placeholder="Ib (A)" style="width:76px;"></td>
+        <td><input type="number" inputmode="decimal" step="0.01" data-c="${i}" data-k="intensidad" value="${esc(c.intensidad)}" placeholder="Ib (A)" style="width:76px;"></td>
         <td>
           <select data-c="${i}" data-k="fAgrup" style="width:82px;">
             ${[1, 2, 3, 4, 6, 9].map(n => `<option value="${n}" ${String(c.fAgrup) === String(n) ? "selected" : ""}>${n} (${DATA.FACTORES_AGRUPAMIENTO[n]})</option>`).join("")}
@@ -1953,15 +1954,15 @@
             ${DATA.METODOS_BT20.map(m => `<option value="${m.id}" ${c.metodo === m.id ? "selected" : ""}>${esc(m.label)}</option>`).join("")}
           </select>
         </td>
-        <td><input type="number" data-c="${i}" data-k="longitud" value="${esc(c.longitud)}" style="width:66px;"></td>
-        <td><input type="number" step="0.01" data-c="${i}" data-k="cdtPct" value="${esc(c.cdtPct)}" placeholder="%" style="width:70px;"></td>
+        <td><input type="number" inputmode="decimal" data-c="${i}" data-k="longitud" value="${esc(c.longitud)}" style="width:66px;"></td>
+        <td><input type="number" inputmode="decimal" step="0.01" data-c="${i}" data-k="cdtPct" value="${esc(c.cdtPct)}" placeholder="%" style="width:70px;"></td>
         <td>
           <select data-c="${i}" data-k="pia" style="width:72px;">
             <option value="">--</option>
             ${[10, 16, 20, 25, 32, 40].map(a => `<option value="${a}" ${String(c.pia) === String(a) ? "selected" : ""}>${a} A</option>`).join("")}
           </select>
         </td>
-        <td><input type="number" data-c="${i}" data-k="tubo" value="${esc(c.tubo)}" placeholder="Ø mm" style="width:68px;"></td>
+        <td><input type="number" inputmode="decimal" data-c="${i}" data-k="tubo" value="${esc(c.tubo)}" placeholder="Ø mm" style="width:68px;"></td>
         <td style="text-align:center;"><button type="button" class="btn btn-sm" data-del-c="${i}">✕</button></td>
       </tr>
     `;
@@ -1995,7 +1996,7 @@
         </div>` : ""}
 
         <div class="table-scroll-hint">Desliza la tabla horizontalmente ↔ (la columna Cód. queda fija)</div>
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de cálculo de circuitos interiores">
           <table class="data-table table-circuits table-sticky-first">
             <thead>
               <tr>
@@ -2030,34 +2031,34 @@
             </p>
             <div class="form-grid">
               <div class="field">
-                <label>Potencia nominal P (W):</label>
-                <input type="number" id="hc-p" value="2300">
+                <label for="hc-p">Potencia nominal P (W):</label>
+                <input type="number" inputmode="decimal" id="hc-p" value="2300">
               </div>
               <div class="field">
-                <label>Longitud L (m):</label>
-                <input type="number" id="hc-l" value="18">
+                <label for="hc-l">Longitud L (m):</label>
+                <input type="number" inputmode="decimal" id="hc-l" value="18">
               </div>
               <div class="field">
-                <label>Sección S (mm²):</label>
+                <label for="hc-s">Sección S (mm²):</label>
                 <select id="hc-s">
                   ${["1.5", "2.5", "4", "6", "10", "16"].map(s => `<option value="${s}" ${s === "2.5" ? "selected" : ""}>${s} mm²</option>`).join("")}
                 </select>
               </div>
               <div class="field">
-                <label>Aislamiento:</label>
+                <label for="hc-aisl">Aislamiento:</label>
                 <select id="hc-aisl">
                   <option value="450/750 V">450/750 V (PVC 70 °C)</option>
                   <option value="0,6/1 kV">0,6/1 kV (XLPE 90 °C)</option>
                 </select>
               </div>
               <div class="field">
-                <label>Agrupamiento (Tabla E):</label>
+                <label for="hc-agrup">Agrupamiento (Tabla E):</label>
                 <select id="hc-agrup">
                   ${[1, 2, 3, 4, 6, 9].map(n => `<option value="${n}">${n} circ. (×${DATA.FACTORES_AGRUPAMIENTO[n]})</option>`).join("")}
                 </select>
               </div>
               <div class="field">
-                <label>¿Lámparas de descarga (×1,8)?</label>
+                <label for="hc-desc">¿Lámparas de descarga (×1,8)?</label>
                 <select id="hc-desc">
                   <option value="no">No (cos φ = 1)</option>
                   <option value="si">Sí (aplicar 1,8·W)</option>
@@ -2286,23 +2287,23 @@
         <h4 style="margin:6px 0;color:var(--navy);">6.1. Características del Cuadro General de Mando y Protección (ITC-BT-17)</h4>
         <div class="form-grid">
           <div class="field">
-            <label>Altura montaje desde suelo (m):</label>
-            <input type="number" step="0.05" id="q-alt" value="${esc(cu.alturaM)}">
+            <label for="q-alt">Altura montaje desde suelo (m):</label>
+            <input type="number" inputmode="decimal" step="0.05" id="q-alt" value="${esc(cu.alturaM)}">
             <span class="hint-sub">Viviendas: 1,4–2,0 m | Locales: ≥ 1,0 m</span>
           </div>
           <div class="field">
-            <label>Grado IP / IK envolvente:</label>
+            <label for="q-ip">Grado IP / IK envolvente:</label>
             <div style="display:flex;gap:6px;">
-              <input type="number" id="q-ip" value="${esc(cu.ipEnvolvente)}" placeholder="IP (mín 30)">
-              <input type="text" id="q-ik" value="${esc(cu.ikEnvolvente)}" placeholder="IK (mín 07)">
+              <input type="number" inputmode="decimal" id="q-ip" value="${esc(cu.ipEnvolvente)}" placeholder="IP (mín 30)">
+              <input type="text" id="q-ik" aria-label="Grado IK envolvente" value="${esc(cu.ikEnvolvente)}" placeholder="IK (mín 07)">
             </div>
           </div>
           <div class="field">
-            <label>Poder de corte IGA (kA) — mín. 4,5 kA:</label>
-            <input type="number" step="0.5" id="q-pdc" value="${esc(cu.pdcKa)}">
+            <label for="q-pdc">Poder de corte IGA (kA) — mín. 4,5 kA:</label>
+            <input type="number" inputmode="decimal" step="0.5" id="q-pdc" value="${esc(cu.pdcKa)}">
           </div>
           <div class="field">
-            <label>Opciones CGMP (BT-17 / BT-23):</label>
+            <span class="field-label">Opciones CGMP (BT-17 / BT-23):</span>
             <label style="font-size:0.78rem;font-weight:400;"><input type="checkbox" id="q-icp" ${cu.icpIntegrado ? "checked" : ""}> ICP integrado en contador (RD 1110/2007)</label>
             <label style="font-size:0.78rem;font-weight:400;"><input type="checkbox" id="q-spd" ${cu.spd ? "checked" : ""}> Protector sobretensiones (ITC-BT-23)</label>
           </div>
@@ -2310,7 +2311,7 @@
 
         <h4 style="margin:12px 0 6px;color:var(--navy);">6.2. Diferenciales (máx. 5 circuitos/ID) y Protección Esquema TT (ITC-BT-24)</h4>
         <div class="table-scroll-hint">Desliza la tabla horizontalmente ↔</div>
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de interruptores diferenciales">
           <table class="data-table table-medium">
             <thead>
               <tr><th>ID</th><th>Calibre In (≥ IGA ${igaA} A)</th><th>Sensibilidad IΔn</th><th>Tipo</th><th>Circuitos asignados</th><th>Quitar</th></tr>
@@ -2329,29 +2330,29 @@
 
         <div class="form-grid" style="background:var(--surface-sub);padding:10px;border-radius:8px;border:1px solid var(--border);">
           <div class="field">
-            <label>Tensión límite convencional U (BT-24):</label>
+            <label for="q-ulim">Tensión límite convencional U (BT-24):</label>
             <select id="q-ulim">
               <option value="24" ${String(cu.uLimiteTT) === "24" ? "selected" : ""}>24 V (locales húmedos, baños, garajes o exteriores)</option>
               <option value="50" ${String(cu.uLimiteTT) === "50" ? "selected" : ""}>50 V (locales secos en condiciones normales)</option>
             </select>
           </div>
           <div class="field">
-            <label>Resistencia de puesta a tierra RA (Ω):</label>
-            <input type="number" step="0.1" id="q-ra" value="${esc(cu.ra)}">
+            <label for="q-ra">Resistencia de puesta a tierra RA (Ω):</label>
+            <input type="number" inputmode="decimal" step="0.1" id="q-ra" value="${esc(cu.ra)}">
             <span class="hint-sub">Debe cumplir RA·Ia ≤ U (rec. ≤ 37 Ω según i-DE MT 2.80.12 ap. 2.7)</span>
           </div>
           <div class="field">
             <label for="q-le">Línea de Enlace Tierra (mm² Cu):</label>
-            <input type="number" id="q-le" value="${esc(cu.lineaEnlacePe)}" placeholder="Enlace (ej. 16)">
+            <input type="number" inputmode="decimal" id="q-le" value="${esc(cu.lineaEnlacePe)}" placeholder="Enlace (ej. 16)">
             <span class="hint-sub">Mín. ${minTierra} mm² Cu (ITC-BT-18 Tabla 1 · MT 2.80.12)</span>
           </div>
           <div class="field">
             <label for="q-lp">Línea Principal Tierra (mm² Cu):</label>
-            <input type="number" id="q-lp" value="${esc(cu.lineaPrincipalPe)}" placeholder="Principal (ej. 16)">
+            <input type="number" inputmode="decimal" id="q-lp" value="${esc(cu.lineaPrincipalPe)}" placeholder="Principal (ej. 16)">
             <span class="hint-sub">Mín. ${minTierra} mm² Cu (ITC-BT-18 · ITC-BT-19 Tabla 2)</span>
           </div>
           <div class="field">
-            <label>Comprobación rápida RA · Ia ≤ U:</label>
+            <span class="field-label">Comprobación rápida RA · Ia ≤ U:</span>
             <div class="tt-check-box ${ttCls}">${esc(ttMsg)}</div>
           </div>
         </div>
@@ -2668,6 +2669,7 @@
     }
     const invalidFlags = showFieldErrors ? getPhase7FieldInvalidFlags() : {};
     const invCls = (id) => (invalidFlags[id] ? "field-invalid" : "");
+    const invAttr = (id) => `aria-invalid="${invalidFlags[id] ? "true" : "false"}"`;
     const statusPillHtml = state.validated[7]
       ? `<span id="report-status-pill" class="status-pill status-ok">✓ Auditoría superada · Listo para copiar/imprimir</span>`
       : `<span id="report-status-pill" class="status-pill status-warn">Borrador · Pendiente de validar en 7.1–7.2</span>`;
@@ -2682,39 +2684,39 @@
         <h4 style="margin:6px 0;color:var(--navy);">7.1. Registro de ensayos reales en panel / taller (UNE 20-460 / ITC-BT-19 / BT-24)</h4>
         <div class="form-grid">
           <div class="field">
-            <label>Fecha de verificación sin tensión:</label>
+            <label for="en-fecha">Fecha de verificación sin tensión:</label>
             <input type="date" id="en-fecha" value="${esc(en.fecha)}">
           </div>
           <div class="field">
-            <label>Continuidad PE y equipotencialidad:</label>
-            <select id="en-cont" class="${invCls("en-cont")}">
+            <label for="en-cont">Continuidad PE y equipotencialidad:</label>
+            <select id="en-cont" class="${invCls("en-cont")}" ${invAttr("en-cont")}>
               <option value="SI" ${en.continuidadPE === "SI" ? "selected" : ""}>Verificada (APTO)</option>
               <option value="NO" ${en.continuidadPE === "NO" ? "selected" : ""}>No verificada / Fallo</option>
             </select>
           </div>
           <div class="field">
-            <label>R. aislamiento entre conductores (MΩ a 500 Vcc · valor alto, mín. 0,5 MΩ):</label>
-            <input type="number" step="0.01" id="en-ac" class="${invCls("en-ac")}" value="${esc(en.rAislCond)}" placeholder="Mín. 0,5 MΩ (ej. 120)">
+            <label for="en-ac">R. aislamiento entre conductores (MΩ a 500 Vcc · valor alto, mín. 0,5 MΩ):</label>
+            <input type="number" inputmode="decimal" step="0.01" id="en-ac" class="${invCls("en-ac")}" ${invAttr("en-ac")} value="${esc(en.rAislCond)}" placeholder="Mín. 0,5 MΩ (ej. 120)">
           </div>
           <div class="field">
-            <label>R. aislamiento con tierra (MΩ a 500 Vcc · valor alto, mín. 0,5 MΩ):</label>
-            <input type="number" step="0.01" id="en-at" class="${invCls("en-at")}" value="${esc(en.rAislTierra)}" placeholder="Mín. 0,5 MΩ (ej. 95)">
+            <label for="en-at">R. aislamiento con tierra (MΩ a 500 Vcc · valor alto, mín. 0,5 MΩ):</label>
+            <input type="number" inputmode="decimal" step="0.01" id="en-at" class="${invCls("en-at")}" ${invAttr("en-at")} value="${esc(en.rAislTierra)}" placeholder="Mín. 0,5 MΩ (ej. 95)">
           </div>
           <div class="field">
-            <label>Resistencia de puesta a tierra RA medida (Ω · valor bajo, rec. ≤ 37 Ω):</label>
-            <input type="number" step="0.1" id="en-ra" class="${invCls("en-ra")}" value="${esc(en.ra)}">
+            <label for="en-ra">Resistencia de puesta a tierra RA medida (Ω · valor bajo, rec. ≤ 37 Ω):</label>
+            <input type="number" inputmode="decimal" step="0.1" id="en-ra" class="${invCls("en-ra")}" ${invAttr("en-ra")} value="${esc(en.ra)}">
           </div>
           <div class="field">
-            <label>Disparo ID a IΔn (ms) — máx. 300 ms:</label>
-            <input type="number" id="en-t1" class="${invCls("en-t1")}" value="${esc(en.tiempoIdn)}" placeholder="Ej. 24">
+            <label for="en-t1">Disparo ID a IΔn (ms) — máx. 300 ms:</label>
+            <input type="number" inputmode="decimal" id="en-t1" class="${invCls("en-t1")}" ${invAttr("en-t1")} value="${esc(en.tiempoIdn)}" placeholder="Ej. 24">
           </div>
           <div class="field">
-            <label>Disparo ID a 5·IΔn (ms) — máx. 40 ms:</label>
-            <input type="number" id="en-t5" class="${invCls("en-t5")}" value="${esc(en.tiempo5Idn)}" placeholder="Ej. 12">
+            <label for="en-t5">Disparo ID a 5·IΔn (ms) — máx. 40 ms:</label>
+            <input type="number" inputmode="decimal" id="en-t5" class="${invCls("en-t5")}" ${invAttr("en-t5")} value="${esc(en.tiempo5Idn)}" placeholder="Ej. 12">
           </div>
           <div class="field">
-            <label>Prueba botón Test diferencial:</label>
-            <select id="en-test" class="${invCls("en-test")}">
+            <label for="en-test">Prueba botón Test diferencial:</label>
+            <select id="en-test" class="${invCls("en-test")}" ${invAttr("en-test")}>
               <option value="SI" ${en.botonTest === "SI" ? "selected" : ""}>Dispara correctamente</option>
               <option value="NO" ${en.botonTest === "NO" ? "selected" : ""}>No dispara</option>
             </select>
@@ -2803,7 +2805,11 @@
           const flagsNow = getPhase7FieldInvalidFlags();
           Object.entries(flagsNow).forEach(([fId, bad]) => {
             const fEl = document.getElementById(fId);
-            if (fEl) fEl.classList.toggle("field-invalid", Boolean(bad));
+            if (fEl) {
+              const isBad = Boolean(bad);
+              fEl.classList.toggle("field-invalid", isBad);
+              fEl.setAttribute("aria-invalid", isBad ? "true" : "false");
+            }
           });
         }
 
@@ -2903,7 +2909,10 @@
       finalizeValidation(7, errs, okMsgs);
       requestAnimationFrame(() => {
         const fb = document.getElementById("phase-feedback-7");
-        if (fb) fb.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (fb) {
+          const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          fb.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+        }
       });
     });
     bindFooterNav(7);
@@ -3084,17 +3093,43 @@
 
     // Modal Chuleta
     const modal = document.getElementById("chuleta-modal");
+    const closeModalBtn = document.getElementById("btn-close-chuleta");
+    let lastModalTrigger = null;
+
+    function setActiveChuletaTab(tabName) {
+      document.querySelectorAll("#chuleta-tabs .modal-tab").forEach(x => {
+        const isSelected = x.dataset.tab === tabName;
+        x.classList.toggle("active", isSelected);
+        x.setAttribute("aria-selected", isSelected ? "true" : "false");
+      });
+      renderChuletaTab(tabName);
+    }
+
+    function closeChuletaModal() {
+      modal.classList.remove("open");
+      if (lastModalTrigger && typeof lastModalTrigger.focus === "function") {
+        lastModalTrigger.focus();
+      }
+      lastModalTrigger = null;
+    }
+
     document.getElementById("btn-open-chuleta").addEventListener("click", () => {
+      lastModalTrigger = document.activeElement;
       modal.classList.add("open");
-      renderChuletaTab("bt10");
+      setActiveChuletaTab("bt10");
+      if (closeModalBtn) closeModalBtn.focus();
     });
-    document.getElementById("btn-close-chuleta").addEventListener("click", () => modal.classList.remove("open"));
-    modal.addEventListener("click", (e) => { if (e.target === modal) modal.classList.remove("open"); });
+    closeModalBtn.addEventListener("click", closeChuletaModal);
+    modal.addEventListener("click", (e) => { if (e.target === modal) closeChuletaModal(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && modal.classList.contains("open")) {
+        e.preventDefault();
+        closeChuletaModal();
+      }
+    });
     document.querySelectorAll("#chuleta-tabs .modal-tab").forEach(t => {
       t.addEventListener("click", () => {
-        document.querySelectorAll("#chuleta-tabs .modal-tab").forEach(x => x.classList.remove("active"));
-        t.classList.add("active");
-        renderChuletaTab(t.dataset.tab);
+        setActiveChuletaTab(t.dataset.tab);
       });
     });
 

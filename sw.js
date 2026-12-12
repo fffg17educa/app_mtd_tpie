@@ -3,7 +3,7 @@
  * Actualización limpia al publicar nuevas versiones v0.1.0-alpha.x en GitHub
  * ========================================================================== */
 
-const CACHE_VERSION = "v0.1.0-alpha.5";
+const CACHE_VERSION = "v0.1.0-alpha.6";
 const CACHE_PREFIX = "mtd-clm-cache-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -17,7 +17,9 @@ const CORE_ASSETS = [
   "./manifest.webmanifest",
   "./icons/icon.svg",
   "./icons/icon-192.png",
-  "./icons/icon-512.png"
+  "./icons/icon-192-maskable.png",
+  "./icons/icon-512.png",
+  "./icons/icon-512-maskable.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -28,7 +30,7 @@ self.addEventListener("install", (event) => {
           cache.add(new Request(url, { cache: "reload" })).catch(() => null)
         )
       );
-    }).then(() => self.skipWaiting())
+    })
   );
 });
 
