@@ -1,0 +1,18 @@
+# Cloudflare Wrangler / desarrollo local
+.wrangler/
+.dev.vars
+.dev.vars.*
+
+# Firebase caché local y logs
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+firestore-debug.log
+ui-debug.log
+
+# Dependencias opcionales de herramientas CLI (la app no usa npm en ejecución)
+node_modules/
+
+# Archivos de sistema
+.DS_Store
+Thumbs.db

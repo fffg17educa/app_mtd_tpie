@@ -1,0 +1,35 @@
+# Control de versiones y CI/CD
+.git
+.git/**
+.github
+.github/**
+.gitignore
+.assetsignore
+
+# Configuración de despliegue y cachés locales
+wrangler.jsonc
+wrangler.toml
+wrangler.json
+.wrangler
+.wrangler/**
+.dev.vars
+.dev.vars.*
+firebase.json
+.firebaserc
+.firebase
+.firebase/**
+firebase-debug.log
+firebase-debug.*.log
+node_modules
+node_modules/**
+
+# Documentación del repositorio y paquete offline autocontenido
+README.md
+ARCHITECTURE.md
+LICENSE
+dist
+dist/**
+
+# Archivos de sistema
+.DS_Store
+Thumbs.db

@@ -1,0 +1,46 @@
+name: Deploy to Firebase Hosting on PR
+
+on:
+  pull_request:
+
+permissions:
+  checks: write
+  contents: read
+  pull-requests: write
+
+jobs:
+  build_and_preview:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify web files and offline dist package
+        run: |
+          for file in index.html styles.css rebt_data.js unifilar.js app.js dist/Asistente_MTD_CIE_CLM_Alumnos.html; do
+            if [ ! -f "$file" ]; then
+              echo "::error::Missing required file: $file"
+              exit 1
+            fi
+          done
+
+      - name: Check Firebase service account secret
+        id: check_secret
+        env:
+          HAS_SECRET: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MTD_JCCM != '' }}
+        run: |
+          if [ "$HAS_SECRET" = "true" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Falta configurar el secreto FIREBASE_SERVICE_ACCOUNT_MTD_JCCM en Settings > Secrets and variables > Actions para desplegar vistas previas en Firebase Hosting (mtd-jccm)."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy preview channel to Firebase Hosting
+        if: steps.check_secret.outputs.configured == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_MTD_JCCM }}
+          projectId: mtd-jccm

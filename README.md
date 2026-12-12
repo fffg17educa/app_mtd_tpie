@@ -35,6 +35,9 @@ Diseñado para el módulo profesional **Técnicas y Procesos en Instalaciones El
 - `app.js`: lógica de validación normativa, cálculo de parámetros eléctricos, pistas escalonadas y auditoría final.
 - `dist/Asistente_MTD_CIE_CLM_Alumnos.html`: versión autocontenida en un único archivo HTML (CSS y JS incrustados) lista para entregar al alumnado.
 - `ARCHITECTURE.md`: guía técnica de arquitectura, invariantes de cálculo REBT y mantenimiento del proyecto.
+- `wrangler.jsonc` y `.assetsignore`: configuración de despliegue de la versión multiarchivo en Cloudflare Workers (`mtd-jccm`), excluyendo `dist/` y la documentación.
+- `firebase.json`, `.firebaserc` y `.github/workflows/`: configuración de despliegue en Firebase Hosting (`mtd-jccm`) y automatización mediante GitHub Actions.
+- `.gitignore`: exclusión de cachés locales, logs de CLI y archivos temporales sin ignorar `dist/`.
 - `LICENSE`: texto completo de la licencia abierta **CC BY-NC-SA 4.0**.
 
 ---
@@ -46,6 +49,15 @@ Diseñado para el módulo profesional **Técnicas y Procesos en Instalaciones El
 3. Completa las 7 fases, exporta el esquema unifilar y copia los bloques validados para trasladarlos a las plantillas documentales de la MTD y el CIE.
 
 *(Nota: Este recurso tiene finalidad exclusivamente docente. En las prácticas deben emplearse siempre datos identificativos ficticios para titulares, NIF, CUPS y empresas instaladoras).*
+
+---
+
+## Despliegue web (`mtd-jccm`)
+
+Los despliegues en la nube sirven exclusivamente la versión multiarchivo de la raíz (`index.html`, `styles.css`, `rebt_data.js`, `unifilar.js` y `app.js`), manteniendo intacto y fuera de publicación el paquete autocontenido `dist/Asistente_MTD_CIE_CLM_Alumnos.html` para su uso *offline* por el alumnado:
+
+- **Cloudflare Workers (`mtd-jccm`):** configurado mediante `wrangler.jsonc` y `.assetsignore` para publicar archivos estáticos desde la raíz mediante **Workers Builds** conectado a este repositorio en GitHub (`npx wrangler deploy`).
+- **Firebase Hosting (`mtd-jccm`):** configurado mediante `firebase.json` y `.firebaserc`, y automatizado desde GitHub Actions en `.github/workflows/firebase-hosting-merge.yml` (canal `live` en `main`) y `.github/workflows/firebase-hosting-pull-request.yml` (vistas previas en PRs) usando el secreto `FIREBASE_SERVICE_ACCOUNT_MTD_JCCM`.
 
 ---
 
