@@ -1,6 +1,6 @@
 # Asistente Interactivo MTD y CIE · Castilla-La Mancha (REBT)
 
-> **Aviso de versión preliminar (`v0.1.0-alpha.6`):** Este proyecto se encuentra en una fase temprana de desarrollo y **aún no ha sido contrastado exhaustivamente** en todos los supuestos y casos prácticos. Puede contener imprecisiones o ajustes pendientes; utilízalo como apoyo didáctico verificando siempre los cálculos y criterios frente a la normativa vigente (REBT, ITC-BT y guías técnicas) y las indicaciones del profesorado.
+> **Aviso de versión preliminar (`v0.1.0-alpha.7`):** Este proyecto se encuentra en una fase temprana de desarrollo y **aún no ha sido contrastado exhaustivamente** en todos los supuestos y casos prácticos. Puede contener imprecisiones o ajustes pendientes; utilízalo como apoyo didáctico verificando siempre los cálculos y criterios frente a la normativa vigente (REBT, ITC-BT y guías técnicas) y las indicaciones del profesorado.
 
 Recurso educativo abierto y aplicación web interactiva *offline* para guiar paso a paso la elaboración, verificación normativa y exportación de la **Memoria Técnica de Diseño (MTD)** y del **Certificado de Instalación Eléctrica (CIE)** en Castilla-La Mancha conforme al Reglamento Electrotécnico para Baja Tensión (**REBT, RD 842/2002**) y sus Instrucciones Técnicas Complementarias (**ITC-BT**).
 
@@ -64,9 +64,9 @@ Los despliegues en la nube (GitHub Pages, Cloudflare Workers y Firebase Hosting)
 
 ## Autoría y licencia
 
-Publicado por **fffg17educa** bajo licencia **Creative Commons Atribución-NoComercial-CompartirIgual 4.0 Internacional (CC BY-NC-SA 4.0)**.
+Publicado por **ffgeduca** bajo licencia **Creative Commons Atribución-NoComercial-CompartirIgual 4.0 Internacional (CC BY-NC-SA 4.0)**.
 
-- **Reconocimiento (BY):** debes citar adecuadamente la autoría (`fffg17educa`), enlazar a la licencia e indicar si se han realizado modificaciones.
+- **Reconocimiento (BY):** debes citar adecuadamente la autoría (`ffgeduca`), enlazar a la licencia e indicar si se han realizado modificaciones.
 - **No comercial (NC):** no se permite el uso de este material ni de sus derivados con fines comerciales.
 - **Compartir igual (SA):** si remezclas, adaptas o construyes sobre este material, debes distribuir tu contribución bajo la misma licencia **CC BY-NC-SA 4.0**.
 

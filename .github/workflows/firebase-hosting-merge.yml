@@ -10,6 +10,9 @@ on:
       - rebt_data.js
       - unifilar.js
       - app.js
+      - sw.js
+      - manifest.webmanifest
+      - icons/**
       - firebase.json
       - .firebaserc
       - .github/workflows/firebase-hosting-merge.yml

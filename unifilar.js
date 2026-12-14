@@ -2,7 +2,7 @@
  * Generador dinámico de Esquema Unifilar en SVG (Simbología IEC 60617)
  * y exportadores SVG / PNG / DXF (AC1009 / AutoCAD R12)
  * Práctica docente · 1.º CFGS SEA (TPIE) · IES Justo Millán (Hellín, CLM)
- * fffg17educa · CC BY-NC-SA 4.0
+ * ffgeduca · CC BY-NC-SA 4.0
  * ========================================================================== */
 
 window.UNIFILAR_BUILDER = (function () {

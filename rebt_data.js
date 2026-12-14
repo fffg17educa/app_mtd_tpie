@@ -2,7 +2,7 @@
  * Base de datos normativa REBT (RD 842/2002) y Guías Técnicas + Supuestos CLM
  * Práctica docente · 1.º CFGS SEA (TPIE) · IES Justo Millán (Hellín, CLM)
  * Sin datos reales de personas ni empresas.
- * fffg17educa · CC BY-NC-SA 4.0
+ * ffgeduca · CC BY-NC-SA 4.0
  * ========================================================================== */
 
 window.REBT_DATA = (function () {
