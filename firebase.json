@@ -15,7 +15,9 @@
       "dist",
       "dist/**",
       "firebase-debug.log",
-      "firebase-debug.*.log"
+      "firebase-debug.*.log",
+      "ejemplos_alumnos",
+      "ejemplos_alumnos/**"
     ],
     "cleanUrls": true,
     "trailingSlash": false,

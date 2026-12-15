@@ -16,3 +16,6 @@ node_modules/
 # Archivos de sistema
 .DS_Store
 Thumbs.db
+
+# Archivos de ejemplo y correcciones locales de alumnos
+ejemplos_alumnos/

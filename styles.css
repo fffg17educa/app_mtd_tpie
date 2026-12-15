@@ -790,6 +790,103 @@ table.data-table tr.row-total td {
   padding: 0;
 }
 
+/* Barra de entrega del alumno (separada de datos ficticios CIE/MTD) */
+.student-delivery-bar {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-sub);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.student-delivery-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  flex: 1 1 420px;
+}
+.student-delivery-fields label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--navy);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.student-delivery-fields input {
+  padding: 5px 8px;
+  font-size: 0.82rem;
+  border-radius: 6px;
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
+  color: var(--text);
+}
+.student-delivery-note {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+/* Guía de traslado a Word y checklist de entrega (Fase 7.3) */
+.delivery-checklist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+.check-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--surface-sub);
+  color: var(--text-secondary);
+}
+.check-chip.done {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  color: var(--ok-text);
+}
+.check-chip.pending {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  color: var(--warn-text);
+}
+.docx-guide-box {
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
+  border-left: 4px solid var(--clm-blue);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 10px 0 14px;
+  color: var(--info-text);
+  font-size: 0.84rem;
+}
+.docx-guide-box h4 {
+  margin: 0 0 6px;
+  color: var(--navy);
+  font-size: 0.94rem;
+}
+.docx-guide-steps {
+  margin: 8px 0 0 18px;
+  padding: 0;
+}
+.docx-guide-steps li {
+  margin-bottom: 6px;
+}
+.docx-guide-steps ul {
+  margin: 4px 0 4px 18px;
+  padding: 0;
+}
+
 /* Field validation highlights & status indicators */
 .field-invalid {
   border-color: var(--err-border) !important;
